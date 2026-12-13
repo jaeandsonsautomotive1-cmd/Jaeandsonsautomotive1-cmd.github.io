@@ -40,7 +40,7 @@ input,select{background:#2a2a2a;border:1px solid #444;color:#fff}button{backgrou
   </div>
 
   <div id="login-screen" class="card">
-    <div style="text-align:center;margin-bottom:12px"><img src="jae_sons_original_logo.png" onerror="this.src='jae_sons_original_logo.jpg';this.onerror=null;" style="height:70px;border-radius:8px"></div>
+    <div style="text-align:center;margin-bottom:12px"><img src="jae_sons_original_logo_transparent.png" onerror="this.src='jae_sons_original_logo_transparent.png';this.onerror=null;" style="height:70px;border-radius:8px"></div>
     <h3>Staff & Management Portal</h3>
     <input type="email" id="login-email" placeholder="Staff Email">
     <input type="password" id="login-pass" placeholder="Password">
@@ -203,13 +203,32 @@ async function logActivity(dept, action) {
 }
 
 async function login() {
-  const email = document.getElementById('login-email').value.trim();
-  const password = document.getElementById('login-pass').value;
-  const { data, error } = await db.auth.signInWithPassword({ email, password });
-  if (error) return document.getElementById('login-msg').innerText = error.message;
-  user = data.user;
-  await logActivity('Auth', 'Signed into system');
-  initSession();
+  const msg = document.getElementById('login-msg');
+  try {
+    msg.style.color = '#ffd54f';
+    msg.innerText = 'Signing in...';
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-pass').value;
+    if (!email || !password) {
+      msg.style.color = '#ff5252';
+      msg.innerText = 'Please enter both email and password.';
+      return;
+    }
+    const { data, error } = await db.auth.signInWithPassword({ email, password });
+    if (error) {
+      msg.style.color = '#ff5252';
+      msg.innerText = 'Login Error: ' + error.message;
+      return;
+    }
+    user = data.user;
+    msg.style.color = '#69f0ae';
+    msg.innerText = 'Success! Loading dashboard...';
+    logActivity('Auth', 'Signed into system');
+    await initSession();
+  } catch (err) {
+    msg.style.color = '#ff5252';
+    msg.innerText = 'System Error: ' + err.message;
+  }
 }
 
 async function logout() {
@@ -219,24 +238,32 @@ async function logout() {
 }
 
 async function initSession() {
-  const { data: { session } } = await db.auth.getSession();
-  user = session ? session.user : null;
-  document.getElementById('login-screen').classList.toggle('hidden', !!session);
-  document.getElementById('app-screen').classList.toggle('hidden', !session);
-  document.getElementById('logout-btn').classList.toggle('hidden', !session);
-  if (session) {
-    const { data: prof } = await db.from('profiles').select('*').eq('id', user.id).maybeSingle();
-    if (prof && !prof.is_active) { alert('Account deactivated by Management.'); return logout(); }
-    profile = prof || { staff_name: user.email, role: 'employee' };
-    document.getElementById('user-badge').innerText = `${profile.staff_name} (${profile.role.toUpperCase()})`;
-    document.getElementById('nav-stock').classList.toggle('hidden', !['manager','stocktaker'].includes(profile.role));
-    document.getElementById('nav-mgr').classList.toggle('hidden', profile.role !== 'manager');
-    document.getElementById('mgr-add-car').classList.toggle('hidden', profile.role !== 'manager');
-    searchPartsAndVin(); loadCars();
-    if (profile.role === 'manager') loadManagerPanel();
-    if (['manager','stocktaker'].includes(profile.role)) loadStocktakerList();
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    user = session ? session.user : null;
+    document.getElementById('login-screen').classList.toggle('hidden', !!session);
+    document.getElementById('app-screen').classList.toggle('hidden', !session);
+    document.getElementById('logout-btn').classList.toggle('hidden', !session);
+    if (session) {
+      const { data: prof } = await db.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      if (prof && prof.is_active === false) { alert('Account deactivated by Management.'); return logout(); }
+      profile = {
+        staff_name: (prof && prof.staff_name) || user.email,
+        role: (prof && prof.role) || 'manager'
+      };
+      document.getElementById('user-badge').innerText = `${profile.staff_name} (${String(profile.role).toUpperCase()})`;
+      document.getElementById('nav-stock').classList.toggle('hidden', !['manager','stocktaker'].includes(profile.role));
+      document.getElementById('nav-mgr').classList.toggle('hidden', profile.role !== 'manager');
+      document.getElementById('mgr-add-car').classList.toggle('hidden', profile.role !== 'manager');
+      searchPartsAndVin(); loadCars();
+      if (profile.role === 'manager') loadManagerPanel();
+      if (['manager','stocktaker'].includes(profile.role)) loadStocktakerList();
+    }
+  } catch (err) {
+    document.getElementById('login-msg').innerText = 'Session Error: ' + err.message;
   }
 }
+
 
 function openTab(id, btn) {
   ['t-parts','t-stock','t-repairs','t-wash','t-taxi','t-cars','t-billing','t-manager'].forEach(t => document.getElementById(t).classList.add('hidden'));
