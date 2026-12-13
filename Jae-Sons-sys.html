@@ -124,3 +124,160 @@ input,select{background:#2a2a2a;border:1px solid #444;color:#fff}button{backgrou
         <input type="text" id="car-stk" placeholder="Stock # (e.g., CAR-01)">
         <input type="text" id="car-ymm" placeholder="Year Make Model (e.g., 2016 Nissan Note)">
         <input type="text" id="car-vin" placeholder="VIN / Chassis Number">
+        <input type="number" id="car-cost" placeholder="Purchase / Import Cost (JMD)">
+        <input type="number" id="car-price" placeholder="Selling Price (JMD)">
+        <button class="btn-blue" onclick="addVehicleForSale()">Add Car to Inventory</button>
+      </div>
+      <div id="cars-list"></div>
+    </div>
+
+    <div id="t-billing" class="card hidden">
+      <div class="no-print">
+        <h3>Customer Info, Invoice & Receipt Builder</h3>
+        <select id="doc-type" onchange="renderDoc()">
+          <option value="RECEIPT">Official Receipt (Paid - Deducts Stock)</option>
+          <option value="INVOICE">Customer Invoice (Deducts Stock)</option>
+          <option value="ESTIMATE">Price Estimate / Quote (Does NOT Deduct Stock)</option>
+        </select>
+        <input type="text" id="cust-name" onkeyup="renderDoc()" placeholder="Customer Full Name">
+        <input type="text" id="cust-phone" onkeyup="renderDoc()" placeholder="Customer Phone Number">
+        <input type="text" id="cust-veh" onkeyup="renderDoc()" placeholder="Vehicle Make/Model & VIN/Chassis">
+      </div>
+      <div id="doc-preview">
+        <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px">
+          <img src="jae_sons_original_logo.png" onerror="this.src='jae_sons_original_logo.jpg';this.onerror=null;" style="height:60px"><br>
+          <strong style="font-size:18px">JAE & SONS AUTOMOTIVE</strong><br>
+          <small>Auto Parts | Repairs | Vehicle Sales & Sourcing | Car Wash | Taxi & Charter<br>Tel: 876-515-9372</small>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin:10px 0">
+          <div><strong>Customer:</strong> <span id="p-cust">Walk-in Customer</span><br><strong>Phone:</strong> <span id="p-phone">N/A</span><br><strong>Vehicle:</strong> <span id="p-veh">N/A</span></div>
+          <div style="text-align:right"><strong id="p-dtype" style="font-size:15px">RECEIPT</strong><br><strong>Doc #:</strong> <span id="p-docno">JS-1001</span><br><strong>Date:</strong> <span id="p-date"></span></div>
+        </div>
+        <table><thead><tr><th>Dept</th><th>Description / Part #</th><th>Qty</th><th>Amount</th></tr></thead><tbody id="p-items"></tbody></table>
+        <h3 style="text-align:right;border:none;color:#000">TOTAL: J$<span id="p-total">0</span></h3>
+        <p style="text-align:center;font-size:12px;margin-top:16px">Served by: <span id="p-staff"></span> | Thank you for choosing Jae & Sons Automotive!</p>
+      </div>
+      <div class="no-print" style="margin-top:12px">
+        <button class="btn-green" onclick="finalizeDocument()">Finalize, Deduct Stock & Print Document</button>
+        <button class="btn-small" style="width:100%;margin-top:8px;background:#444" onclick="clearCart()">Clear Current Items</button>
+      </div>
+    </div>
+
+    <div id="t-manager" class="card hidden">
+      <h3>Management Dashboard (Owner Only)</h3>
+      <div class="stat-grid">
+        <div class="stat-box"><small>Total Revenue</small><h2 id="m-rev">J$0</h2></div>
+        <div class="stat-box"><small>Total Cost</small><h2 id="m-cost" style="color:#ff9800">J$0</h2></div>
+        <div class="stat-box"><small>Net Profit</small><h2 id="m-prof">J$0</h2></div>
+      </div>
+      <h4>Employee Sales Performance</h4><div id="m-perf"></div>
+      <h4 style="margin-top:18px">Create New Employee Login</h4>
+      <input type="text" id="new-st-name" placeholder="Employee Full Name">
+      <input type="email" id="new-st-email" placeholder="Employee Login Email">
+      <input type="password" id="new-st-pass" placeholder="Set Password (min 6 chars)">
+      <select id="new-st-role">
+        <option value="employee">Role: Sales / Service Staff (Restricted)</option>
+        <option value="stocktaker">Role: Stocktaker (Inventory & Photos Only)</option>
+        <option value="manager">Role: Manager (Full Access)</option>
+      </select>
+      <button class="btn-blue" onclick="createEmployee()">Create Staff Account</button>
+      <h4 style="margin-top:18px">Manage Staff Accounts (Activate / Deactivate)</h4><div id="m-staff-list"></div>
+      <h4 style="margin-top:18px">All Sales, Costs & Profit Breakdown</h4><div id="m-sales-list"></div>
+      <h4 style="margin-top:18px">Live Employee Activity Audit Log</h4><div id="m-logs-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://' + 'qrulkdobmdtatblxlygd.supabase.co';
+const SUPABASE_KEY = 'PASTE_YOUR_PUBLISHABLE_KEY_HERE';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let user = null, profile = null, cart = [];
+const vinYears = {'A':'2010','B':'2011','C':'2012','D':'2013','E':'2014','F':'2015','G':'2016','H':'2017','J':'2018','K':'2019','L':'2020','M':'2021','N':'2022','P':'2023','R':'2024','S':'2025','T':'2026','1':'2001','2':'2002','3':'2003','4':'2004','5':'2005','6':'2006','7':'2007','8':'2008','9':'2009'};
+
+async function logActivity(dept, action) {
+  if (!user) return;
+  await db.from('activity_logs').insert([{ staff_email: user.email, department: dept, action }]);
+}
+
+async function login() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-pass').value;
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
+  if (error) return document.getElementById('login-msg').innerText = error.message;
+  user = data.user;
+  await logActivity('Auth', 'Signed into system');
+  initSession();
+}
+
+async function logout() {
+  await logActivity('Auth', 'Signed out');
+  await db.auth.signOut();
+  initSession();
+}
+
+async function initSession() {
+  const { data: { session } } = await db.auth.getSession();
+  user = session ? session.user : null;
+  document.getElementById('login-screen').classList.toggle('hidden', !!session);
+  document.getElementById('app-screen').classList.toggle('hidden', !session);
+  document.getElementById('logout-btn').classList.toggle('hidden', !session);
+  if (session) {
+    const { data: prof } = await db.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    if (prof && !prof.is_active) { alert('Account deactivated by Management.'); return logout(); }
+    profile = prof || { staff_name: user.email, role: 'employee' };
+    document.getElementById('user-badge').innerText = `${profile.staff_name} (${profile.role.toUpperCase()})`;
+    document.getElementById('nav-stock').classList.toggle('hidden', !['manager','stocktaker'].includes(profile.role));
+    document.getElementById('nav-mgr').classList.toggle('hidden', profile.role !== 'manager');
+    document.getElementById('mgr-add-car').classList.toggle('hidden', profile.role !== 'manager');
+    searchPartsAndVin(); loadCars();
+    if (profile.role === 'manager') loadManagerPanel();
+    if (['manager','stocktaker'].includes(profile.role)) loadStocktakerList();
+  }
+}
+
+function openTab(id, btn) {
+  ['t-parts','t-stock','t-repairs','t-wash','t-taxi','t-cars','t-billing','t-manager'].forEach(t => document.getElementById(t).classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (id === 't-billing') renderDoc();
+  if (id === 't-manager') loadManagerPanel();
+  if (id === 't-stock') loadStocktakerList();
+}
+
+async function searchPartsAndVin() {
+  const raw = document.getElementById('vin-search').value.trim().toUpperCase();
+  const vBox = document.getElementById('decoded-box');
+  vBox.classList.add('hidden');
+  let vehicleFilter = '';
+  if (raw.length >= 3) {
+    const prefix = raw.includes('-') ? raw.split('-')[0] : raw.substring(0, 3);
+    const { data: vData } = await db.from('vehicle_codes').select('*').eq('code_prefix', prefix).maybeSingle();
+    let decoded = '';
+    if (vData) {
+      const yr = (raw.length === 17 && vinYears[raw[9]]) ? vinYears[raw[9]] : vData.years;
+      decoded = `<strong>Vehicle Decoded (${vData.origin}):</strong> ${yr} ${vData.make} ${vData.model}`;
+      vehicleFilter = vData.model.split(' ')[0];
+    }
+    if (raw.length === 17) {
+      try {
+        const res = await fetch('https://'+'vpic.nhtsa.dot.gov/api/vehicles/decodevinvalues/'+raw+'?format=json');
+        const j = await res.json(); const r = j.Results[0];
+        if (r && r.Make && r.Model) {
+          decoded = `<strong>VIN Decoded:</strong> ${r.ModelYear || vinYears[raw[9]] || ''} ${r.Make} ${r.Model} (${r.DisplacementL ? r.DisplacementL+'L ':''}${r.EngineCylinders ? r.EngineCylinders+'cyl':''})`;
+          vehicleFilter = r.Model;
+        }
+      } catch(e){}
+    }
+    if (decoded) { vBox.innerHTML = decoded; vBox.classList.remove('hidden'); }
+  }
+  let q = db.from('inventory').select('*');
+  if (raw) { const term = vehicleFilter || raw; q = q.or(`part_name.ilike.%${term}%,part_number.ilike.%${raw}%,compatible_vehicles.ilike.%${term}%,diagram_group.ilike.%${term}%`); }
+  const { data: parts } = await q;
+  const dGrid = document.getElementById('diagram-results'), pList = document.getElementById('parts-list');
+  dGrid.innerHTML = ''; pList.innerHTML = '';
+  (parts || []).forEach(p => {
+    if (p.image_url) dGrid.innerHTML += `<div class="diagram-card"><img src="${p.image_url}" onclick='selectDiagramPart(${JSON.stringify(p)})'><div style="font-size:12px;color:#aaa;margin-top:6px">${p.diagram_group || p.compatible_vehicles || 'Part Diagram'}</div><span class="part-tag" onclick='selectDiagramPart(${JSON.stringify(p)})'>#${p.part_number} - ${p.part_name}</span></div>`;
+    const inStock = p.stock_qty > 0;
