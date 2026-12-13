@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jae & Sons Automotive - Management System</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #141414; color: #f1f1f1; margin: 0; padding: 15px; }
+    .container { max-width: 850px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #d32f2f; padding-bottom: 10px; margin-bottom: 20px; }
+    .header h1 { margin: 0; font-size: 20px; color: #fff; }
+    .header span { color: #d32f2f; }
+    .card { background: #1f1f1f; padding: 18px; border-radius: 8px; margin-bottom: 18px; border: 1px solid #333; }
+    input, button { width: 100%; padding: 12px; margin: 6px 0; border-radius: 5px; box-sizing: border-box; font-size: 15px; }
+    input { background: #2a2a2a; border: 1px solid #444; color: white; }
+    button { background: #d32f2f; color: white; border: none; font-weight: bold; cursor: pointer; }
+    button:hover { background: #b71c1c; }
+    .btn-small { width: auto; padding: 8px 14px; background: #444; font-size: 13px; }
+    .hidden { display: none; }
+    .badge { background: #2e7d32; padding: 8px 12px; border-radius: 5px; margin: 10px 0; font-weight: bold; }
+    .part-card { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding: 12px 0; }
+    .part-card img { width: 75px; height: 75px; object-fit: cover; border-radius: 6px; margin-left: 10px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>JAE & SONS <span>AUTOMOTIVE</span></h1>
+    <button id="logout-btn" class="btn-small hidden" onclick="logout()">Log Out</button>
+  </div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen" class="card">
+    <h2>Staff & Manager Login</h2>
+    <input type="email" id="email" placeholder="Staff Email">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()">Sign In</button>
+    <p id="login-error" style="color: #ff5252;"></p>
+  </div>
+
+  <!-- MAIN SYSTEM -->
+  <div id="main-screen" class="hidden">
+    
+    <!-- SMART VEHICLE & PART SEARCH -->
+    <div class="card">
+      <h3>1. Search Vehicle (JDM Chassis / German VIN) or Part</h3>
+      <input type="text" id="search-box" onkeyup="handleSearch()" placeholder="Try E12-123456, WBA..., or part name...">
+      <div id="vehicle-result" class="badge hidden"></div>
+      <div id="parts-results"></div>
+    </div>
+
+    <!-- ADD INVENTORY PART -->
+    <div class="card">
+      <h3>2. Add Part to Inventory</h3>
+      <input type="text" id="p-num" placeholder="Part Number (e.g., 04465-02220)">
+      <input type="text" id="p-name" placeholder="Part Name (e.g., Front Brake Pads)">
+      <input type="text" id="p-cars" placeholder="Compatible Vehicles (e.g., Nissan Note E12)">
+      <input type="number" id="p-cost" placeholder="Cost Price (JMD)">
+      <input type="number" id="p-price" placeholder="Selling Price (JMD)">
+      <input type="number" id="p-qty" placeholder="Quantity in Stock">
+      <input type="text" id="p-img" placeholder="Part Photo/Diagram Link (optional)">
+      <button onclick="savePart()">Save Part</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://supabase.co';
+  const SUPABASE_KEY = 'PASTE_YOUR_PUBLISHABLE_KEY_HERE';
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  async function login() {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    if (error) document.getElementById('login-error').innerText = error.message;
+    else checkSession();
+  }
+
+  async function logout() {
+    await db.auth.signOut();
+    checkSession();
+  }
+
+  async function checkSession() {
+    const { data: { session } } = await db.auth.getSession();
+    document.getElementById('login-screen').classList.toggle('hidden', !!session);
+    document.getElementById('main-screen').classList.toggle('hidden', !session);
+    document.getElementById('logout-btn').classList.toggle('hidden', !session);
+    if (session) handleSearch();
+  }
+
+  async function handleSearch() {
+    const raw = document.getElementById('search-box').value.trim().toUpperCase();
+    const vBox = document.getElementById('vehicle-result');
+    vBox.classList.add('hidden');
+
+    if (raw.length >= 3) {
+      const prefix = raw.includes('-') ? raw.split('-')[0] : raw.substring(0, 3);
+      const { data: vData } = await db.from('vehicle_codes').select('*').eq('code_prefix', prefix).maybeSingle();
+      if (vData) {
+        vBox.innerText = `Vehicle Match: ${vData.make} ${vData.model} (${vData.years}) [${vData.origin}]`;
+        vBox.classList.remove('hidden');
+      }
+    }
+
+    let query = db.from('inventory').select('*');
+    if (raw) {
+      query = query.or(`part_name.ilike.%${raw}%,part_number.ilike.%${raw}%,compatible_vehicles.ilike.%${raw}%`);
+    }
+    const { data: parts } = await query;
+    const list = document.getElementById('parts-results');
+    list.innerHTML = '';
+    (parts || []).forEach(p => {
+      list.innerHTML += `
+        <div class="part-card">
+          <div>
+            <strong>${p.part_name}</strong> (${p.part_number})<br>
+            <small>Fits: ${p.compatible_vehicles || 'All'} | Stock: ${p.stock_qty}</small><br>
+            <strong>J$${Number(p.selling_price).toLocaleString()}</strong>
+          </div>
+          ${p.image_url ? `<img src="${p.image_url}">` : ''}
+        </div>
+      `;
+    });
+  }
+
+  async function savePart() {
+    const item = {
+      part_number: document.getElementById('p-num').value,
+      part_name: document.getElementById('p-name').value,
+      compatible_vehicles: document.getElementById('p-cars').value,
+      cost_price: document.getElementById('p-cost').value || 0,
+      selling_price: document.getElementById('p-price').value || 0,
+      stock_qty: document.getElementById('p-qty').value || 1,
+      image_url: document.getElementById('p-img').value
+    };
+    const { error } = await db.from('inventory').insert([item]);
+    if (error) alert(error.message);
+    else {
+      alert('Part added!');
+      handleSearch();
+    }
+  }
+
+  checkSession();
+</script>
+</body>
+</html>
