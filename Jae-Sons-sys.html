@@ -1,151 +1,126 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Jae & Sons Automotive - Management System</title>
-  <script>document.write('<scr'+'ipt src="https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');</script>
-  <style>
-    body { font-family: Arial, sans-serif; background: #141414; color: #f1f1f1; margin: 0; padding: 15px; }
-    .container { max-width: 850px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #d32f2f; padding-bottom: 10px; margin-bottom: 20px; }
-    .header h1 { margin: 0; font-size: 20px; color: #fff; }
-    .header span { color: #d32f2f; }
-    .card { background: #1f1f1f; padding: 18px; border-radius: 8px; margin-bottom: 18px; border: 1px solid #333; }
-    input, button { width: 100%; padding: 12px; margin: 6px 0; border-radius: 5px; box-sizing: border-box; font-size: 15px; }
-    input { background: #2a2a2a; border: 1px solid #444; color: white; }
-    button { background: #d32f2f; color: white; border: none; font-weight: bold; cursor: pointer; }
-    button:hover { background: #b71c1c; }
-    .btn-small { width: auto; padding: 8px 14px; background: #444; font-size: 13px; }
-    .hidden { display: none; }
-    .badge { background: #2e7d32; padding: 8px 12px; border-radius: 5px; margin: 10px 0; font-weight: bold; }
-    .part-card { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding: 12px 0; }
-    .part-card img { width: 75px; height: 75px; object-fit: cover; border-radius: 6px; margin-left: 10px; }
-  </style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jae & Sons Automotive - Management System</title>
+<script>document.write('<scr'+'ipt src="https://'+'cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');</script>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#121212;color:#f1f1f1;margin:0;padding:12px}
+.container{max-width:980px;margin:0 auto}.header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #d32f2f;padding-bottom:10px;margin-bottom:14px}
+.header-left{display:flex;align-items:center;gap:10px}.header-left img{height:48px;border-radius:6px;background:#fff;padding:2px}
+.header h1{margin:0;font-size:18px}.header small{color:#bbb;display:block;font-size:11px}
+.nav-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:14px}
+.tab-btn{padding:10px 14px;background:#222;color:#ccc;border:1px solid #333;border-radius:6px;cursor:pointer;font-weight:bold;white-space:nowrap;font-size:13px}
+.tab-btn.active{background:#d32f2f;color:#fff;border-color:#d32f2f}.card{background:#1c1c1c;padding:16px;border-radius:8px;margin-bottom:16px;border:1px solid #333}
+h3{margin-top:0;border-left:3px solid #d32f2f;padding-left:8px}input,select,button{width:100%;padding:11px;margin:5px 0;border-radius:5px;font-size:14px}
+input,select{background:#2a2a2a;border:1px solid #444;color:#fff}button{background:#d32f2f;color:#fff;border:none;font-weight:bold;cursor:pointer}
+.btn-green{background:#2e7d32}.btn-blue{background:#1565c0}.btn-small{width:auto;padding:6px 11px;font-size:12px}.hidden{display:none!important}
+.vehicle-banner{background:#16331e;border:1px solid #2e7d32;padding:12px;border-radius:6px;margin:10px 0;line-height:1.5}
+.diagram-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.diagram-card{background:#252525;border:1px solid #3a3a3a;border-radius:8px;padding:10px}.diagram-card img{width:100%;height:135px;object-fit:cover;border-radius:5px;cursor:pointer}
+.part-tag{display:inline-block;background:#d32f2f;color:#fff;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;margin:6px 4px 2px 0;cursor:pointer}
+.part-row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #333;padding:10px 0;gap:10px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.stat-box{background:#252525;padding:14px;border-radius:6px;border-top:3px solid #d32f2f}.stat-box h2{margin:6px 0 0;color:#4caf50;font-size:19px}
+.row-item{border-bottom:1px solid #2e2e2e;padding:9px 0;font-size:13px}.badge-ok{color:#4caf50;font-weight:bold}.badge-out{color:#ff5252;font-weight:bold}
+#doc-preview{background:#fff;color:#000;padding:22px;border-radius:6px;margin-top:12px}#doc-preview table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
+#doc-preview th,#doc-preview td{border-bottom:1px solid #ccc;padding:7px 4px;text-align:left}
+@media print{body *{visibility:hidden}#doc-preview,#doc-preview *{visibility:visible}#doc-preview{position:absolute;left:0;top:0;width:100%;margin:0;padding:10px}.no-print{display:none!important}}
+</style>
 </head>
 <body>
 <div class="container">
-  <div class="header">
-    <h1>JAE & SONS <span>AUTOMOTIVE</span></h1>
-    <button id="logout-btn" class="btn-small hidden" onclick="logout()">Log Out</button>
+  <div class="header no-print">
+    <div class="header-left">
+      <img src="jae_sons_original_logo.png" onerror="this.src='jae_sons_original_logo.jpg';this.onerror=null;" alt="Logo">
+      <div><h1>JAE & SONS AUTOMOTIVE</h1><small id="user-badge">Not signed in</small></div>
+    </div>
+    <button id="logout-btn" class="btn-small hidden" style="background:#444" onclick="logout()">Log Out</button>
   </div>
 
-  <!-- LOGIN SCREEN -->
   <div id="login-screen" class="card">
-    <h2>Staff & Manager Login</h2>
-    <input type="email" id="email" placeholder="Staff Email">
-    <input type="password" id="password" placeholder="Password">
+    <div style="text-align:center;margin-bottom:12px"><img src="jae_sons_original_logo.png" onerror="this.src='jae_sons_original_logo.jpg';this.onerror=null;" style="height:70px;border-radius:8px"></div>
+    <h3>Staff & Management Portal</h3>
+    <input type="email" id="login-email" placeholder="Staff Email">
+    <input type="password" id="login-pass" placeholder="Password">
     <button onclick="login()">Sign In</button>
-    <p id="login-error" style="color: #ff5252;"></p>
+    <p id="login-msg" style="color:#ff5252;font-size:13px"></p>
   </div>
 
-  <!-- MAIN SYSTEM -->
-  <div id="main-screen" class="hidden">
-    
-    <!-- SMART VEHICLE & PART SEARCH -->
-    <div class="card">
-      <h3>1. Search Vehicle (JDM Chassis / German VIN) or Part</h3>
-      <input type="text" id="search-box" onkeyup="handleSearch()" placeholder="Try E12-123456, WBA..., or part name...">
-      <div id="vehicle-result" class="badge hidden"></div>
-      <div id="parts-results"></div>
+  <div id="app-screen" class="hidden">
+    <div class="nav-tabs no-print">
+      <button class="tab-btn active" onclick="openTab('t-parts',this)">Parts & VIN</button>
+      <button id="nav-stock" class="tab-btn hidden" onclick="openTab('t-stock',this)">Stocktaker</button>
+      <button class="tab-btn" onclick="openTab('t-repairs',this)">Repairs</button>
+      <button class="tab-btn" onclick="openTab('t-wash',this)">Car Wash</button>
+      <button class="tab-btn" onclick="openTab('t-taxi',this)">Taxi & Charter</button>
+      <button class="tab-btn" onclick="openTab('t-cars',this)">Vehicle Sales</button>
+      <button class="tab-btn" onclick="openTab('t-billing',this)">Invoice/Receipt (<span id="cart-badge">0</span>)</button>
+      <button id="nav-mgr" class="tab-btn hidden" style="border-color:#4caf50" onclick="openTab('t-manager',this)">Management</button>
     </div>
 
-    <!-- ADD INVENTORY PART -->
-    <div class="card">
-      <h3>2. Add Part to Inventory</h3>
-      <input type="text" id="p-num" placeholder="Part Number (e.g., 04465-02220)">
-      <input type="text" id="p-name" placeholder="Part Name (e.g., Front Brake Pads)">
-      <input type="text" id="p-cars" placeholder="Compatible Vehicles (e.g., Nissan Note E12)">
-      <input type="number" id="p-cost" placeholder="Cost Price (JMD)">
-      <input type="number" id="p-price" placeholder="Selling Price (JMD)">
-      <input type="number" id="p-qty" placeholder="Quantity in Stock">
-      <input type="text" id="p-img" placeholder="Part Photo/Diagram Link (optional)">
-      <button onclick="savePart()">Save Part</button>
+    <div id="t-parts" class="card">
+      <h3>VIN / Chassis Decoder & Clickable Diagrams</h3>
+      <input type="text" id="vin-search" onkeyup="searchPartsAndVin()" placeholder="Enter JDM Chassis (E12-123456), German/US VIN, Part #, or Name...">
+      <div id="decoded-box" class="vehicle-banner hidden"></div>
+      <div id="diagram-results" class="diagram-grid"></div>
+      <div id="parts-list" style="margin-top:14px"></div>
     </div>
 
-  </div>
-</div>
+    <div id="t-stock" class="card hidden">
+      <h3>Stocktaker Inventory & Count Update</h3>
+      <input type="text" id="st-num" placeholder="Part Number (e.g., 04465-02220)">
+      <input type="text" id="st-name" placeholder="Part Name (e.g., Front Brake Pads)">
+      <input type="text" id="st-cars" placeholder="Compatible Vehicles / Chassis (e.g., Nissan Note E12)">
+      <input type="text" id="st-diag" placeholder="Diagram Group (e.g., Front Brake Assembly)">
+      <select id="st-cond"><option value="New">Condition: New</option><option value="Used">Condition: Used</option></select>
+      <input type="text" id="st-shelf" placeholder="Shelf / Bin Location">
+      <input type="number" id="st-cost" placeholder="Cost Price (JMD)">
+      <input type="number" id="st-price" placeholder="Selling Price (JMD)">
+      <input type="number" id="st-qty" placeholder="Stock Quantity">
+      <label style="font-size:12px;color:#aaa">Snap Part Photo or Diagram:</label>
+      <input type="file" id="st-file" accept="image/*" capture="environment">
+      <button id="st-save-btn" class="btn-green" onclick="stockSavePart()">Save New Part to Inventory</button>
+      <h4 style="margin-top:18px">Update Existing Stock Quantities</h4>
+      <div id="stock-adjust-list"></div>
+    </div>
 
-<script>
- const SUPABASE_URL = 'https://' + 'qrulkdobmdtatblxlygd.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_8gO7LQHVEqvxE9WJZDItRg_IhicGqH6'
-  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    <div id="t-repairs" class="card hidden">
+      <h3>Mechanical Repairs & Labor</h3>
+      <input type="text" id="rep-desc" placeholder="Repair Description (e.g., Brake Pad Replacement)">
+      <input type="text" id="rep-mech" placeholder="Mechanic Name">
+      <input type="number" id="rep-cost" placeholder="Internal Cost (JMD - optional)">
+      <input type="number" id="rep-price" placeholder="Customer Labor Charge (JMD)">
+      <button class="btn-green" onclick="addServiceToCart('Repairs',document.getElementById('rep-desc').value+' (Mech: '+document.getElementById('rep-mech').value+')',document.getElementById('rep-price').value,document.getElementById('rep-cost').value)">+ Add Repair to Invoice/Receipt</button>
+    </div>
 
-  async function login() {
-    const email = document.getElementById('email').value;
-    const password = document.getElementById('password').value;
-    const { error } = await db.auth.signInWithPassword({ email, password });
-    if (error) document.getElementById('login-error').innerText = error.message;
-    else checkSession();
-  }
+    <div id="t-wash" class="card hidden">
+      <h3>Car Wash (In-House & Mobile)</h3>
+      <select id="wash-type"><option value="In-House Wash">In-House Car Wash</option><option value="Mobile Car Wash">Mobile Car Wash (Callout)</option></select>
+      <select id="wash-pkg">
+        <option value="Sedan Express Wash - 1500">Sedan Express Wash - J$1,500</option>
+        <option value="SUV / Pickup Wash - 2500">SUV / Pickup Full Wash - J$2,500</option>
+        <option value="Full Interior & Engine Detail - 6500">Full Interior & Engine Detail - J$6,500</option>
+        <option value="Mobile Wash Callout - 3500">Mobile Wash Callout - J$3,500</option>
+      </select>
+      <input type="text" id="wash-note" placeholder="License Plate / Mobile Location">
+      <button class="btn-green" onclick="addWashToCart()">+ Add Car Wash to Receipt</button>
+    </div>
 
-  async function logout() {
-    await db.auth.signOut();
-    checkSession();
-  }
+    <div id="t-taxi" class="card hidden">
+      <h3>Taxi & Charter Service</h3>
+      <select id="taxi-type"><option value="Local Taxi">Local Taxi Trip</option><option value="Private Charter">Private Charter Service</option><option value="Airport Transfer">Airport Transfer</option></select>
+      <input type="text" id="taxi-route" placeholder="Pickup -> Drop-off Route">
+      <input type="text" id="taxi-driver" placeholder="Driver Name / Vehicle">
+      <input type="number" id="taxi-cost" placeholder="Fuel / Driver Cost (JMD - optional)">
+      <input type="number" id="taxi-price" placeholder="Fare Charged (JMD)">
+      <button class="btn-green" onclick="addServiceToCart('Taxi/Charter',document.getElementById('taxi-type').value+': '+document.getElementById('taxi-route').value+' (Driver: '+document.getElementById('taxi-driver').value+')',document.getElementById('taxi-price').value,document.getElementById('taxi-cost').value)">+ Add Trip to Receipt</button>
+    </div>
 
-  async function checkSession() {
-    const { data: { session } } = await db.auth.getSession();
-    document.getElementById('login-screen').classList.toggle('hidden', !!session);
-    document.getElementById('main-screen').classList.toggle('hidden', !session);
-    document.getElementById('logout-btn').classList.toggle('hidden', !session);
-    if (session) handleSearch();
-  }
-
-  async function handleSearch() {
-    const raw = document.getElementById('search-box').value.trim().toUpperCase();
-    const vBox = document.getElementById('vehicle-result');
-    vBox.classList.add('hidden');
-
-    if (raw.length >= 3) {
-      const prefix = raw.includes('-') ? raw.split('-')[0] : raw.substring(0, 3);
-      const { data: vData } = await db.from('vehicle_codes').select('*').eq('code_prefix', prefix).maybeSingle();
-      if (vData) {
-        vBox.innerText = `Vehicle Match: ${vData.make} ${vData.model} (${vData.years}) [${vData.origin}]`;
-        vBox.classList.remove('hidden');
-      }
-    }
-
-    let query = db.from('inventory').select('*');
-    if (raw) {
-      query = query.or(`part_name.ilike.%${raw}%,part_number.ilike.%${raw}%,compatible_vehicles.ilike.%${raw}%`);
-    }
-    const { data: parts } = await query;
-    const list = document.getElementById('parts-results');
-    list.innerHTML = '';
-    (parts || []).forEach(p => {
-      list.innerHTML += `
-        <div class="part-card">
-          <div>
-            <strong>${p.part_name}</strong> (${p.part_number})<br>
-            <small>Fits: ${p.compatible_vehicles || 'All'} | Stock: ${p.stock_qty}</small><br>
-            <strong>J$${Number(p.selling_price).toLocaleString()}</strong>
-          </div>
-          ${p.image_url ? `<img src="${p.image_url}">` : ''}
-        </div>
-      `;
-    });
-  }
-
-  async function savePart() {
-    const item = {
-      part_number: document.getElementById('p-num').value,
-      part_name: document.getElementById('p-name').value,
-      compatible_vehicles: document.getElementById('p-cars').value,
-      cost_price: document.getElementById('p-cost').value || 0,
-      selling_price: document.getElementById('p-price').value || 0,
-      stock_qty: document.getElementById('p-qty').value || 1,
-      image_url: document.getElementById('p-img').value
-    };
-    const { error } = await db.from('inventory').insert([item]);
-    if (error) alert(error.message);
-    else {
-      alert('Part added!');
-      handleSearch();
-    }
-  }
-
-  checkSession();
-</script>
-</body>
-</html>
+    <div id="t-cars" class="card hidden">
+      <h3>Vehicles For Sale</h3>
+      <div id="mgr-add-car" class="hidden" style="border-bottom:1px solid #333;padding-bottom:12px;margin-bottom:12px">
+        <h4>Manager: Add Vehicle to Lot</h4>
+        <input type="text" id="car-stk" placeholder="Stock # (e.g., CAR-01)">
+        <input type="text" id="car-ymm" placeholder="Year Make Model (e.g., 2016 Nissan Note)">
+        <input type="text" id="car-vin" placeholder="VIN / Chassis Number">
