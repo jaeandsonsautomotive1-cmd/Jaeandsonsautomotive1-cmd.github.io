@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Jae & Sons Automotive - Management System</title>
-<script>document.write('<scr'+'ipt src="https://'+'cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#121212;color:#f1f1f1;margin:0;padding:12px}
 .container{max-width:980px;margin:0 auto}.header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #d32f2f;padding-bottom:10px;margin-bottom:14px}
@@ -32,7 +33,7 @@ input,select{background:#2a2a2a;border:1px solid #444;color:#fff}button{backgrou
 <div class="container">
   <div class="header no-print">
     <div class="header-left">
-      <img src="jae_sons_original_logo_transparent.png" onerror="this.src='jae_sons_original_logo.jpg';this.onerror=null;" alt="Logo">
+      <img src="jae_sons_original_logo_transparent.png" onerror="this.src='jae_sons_original_logo_transparent.jpg';this.onerror=null;" alt="Logo">
       <div><h1>JAE & SONS AUTOMOTIVE</h1><small id="user-badge">Not signed in</small></div>
     </div>
     <button id="logout-btn" class="btn-small hidden" style="background:#444" onclick="logout()">Log Out</button>
@@ -245,39 +246,22 @@ function openTab(id, btn) {
   if (id === 't-billing') renderDoc();
   if (id === 't-manager') loadManagerPanel();
   if (id === 't-stock') loadStocktakerList();
-}
 
-async function searchPartsAndVin() {
-  const raw = document.getElementById('vin-search').value.trim().toUpperCase();
-  const vBox = document.getElementById('decoded-box');
-  vBox.classList.add('hidden');
-  let vehicleFilter = '';
-  if (raw.length >= 3) {
-    const prefix = raw.includes('-') ? raw.split('-')[0] : raw.substring(0, 3);
-    const { data: vData } = await db.from('vehicle_codes').select('*').eq('code_prefix', prefix).maybeSingle();
-    let decoded = '';
-    if (vData) {
-      const yr = (raw.length === 17 && vinYears[raw[9]]) ? vinYears[raw[9]] : vData.years;
-      decoded = `<strong>Vehicle Decoded (${vData.origin}):</strong> ${yr} ${vData.make} ${vData.model}`;
-      vehicleFilter = vData.model.split(' ')[0];
-    }
-    if (raw.length === 17) {
-      try {
-        const res = await fetch('https://'+'vpic.nhtsa.dot.gov/api/vehicles/decodevinvalues/'+raw+'?format=json');
-        const j = await res.json(); const r = j.Results[0];
-        if (r && r.Make && r.Model) {
-          decoded = `<strong>VIN Decoded:</strong> ${r.ModelYear || vinYears[raw[9]] || ''} ${r.Make} ${r.Model} (${r.DisplacementL ? r.DisplacementL+'L ':''}${r.EngineCylinders ? r.EngineCylinders+'cyl':''})`;
-          vehicleFilter = r.Model;
-        }
-      } catch(e){}
-    }
-    if (decoded) { vBox.innerHTML = decoded; vBox.classList.remove('hidden'); }
-  }
-  let q = db.from('inventory').select('*');
-  if (raw) { const term = vehicleFilter || raw; q = q.or(`part_name.ilike.%${term}%,part_number.ilike.%${raw}%,compatible_vehicles.ilike.%${term}%,diagram_group.ilike.%${term}%`); }
-  const { data: parts } = await q;
-  const dGrid = document.getElementById('diagram-results'), pList = document.getElementById('parts-list');
-  dGrid.innerHTML = ''; pList.innerHTML = '';
-  (parts || []).forEach(p => {
-    if (p.image_url) dGrid.innerHTML += `<div class="diagram-card"><img src="${p.image_url}" onclick='selectDiagramPart(${JSON.stringify(p)})'><div style="font-size:12px;color:#aaa;margin-top:6px">${p.diagram_group || p.compatible_vehicles || 'Part Diagram'}</div><span class="part-tag" onclick='selectDiagramPart(${JSON.stringify(p)})'>#${p.part_number} - ${p.part_name}</span></div>`;
-    const inStock = p.stock_qty > 0;
+
+  async function searchPartsandVin() {}
+  async function loadCars() {}
+async function loadManagerPanel() {}
+async function loadStocktakerList() {}
+async function stockSavePart() {}
+function addServiceToCart() {}
+function addWashToCart() {}
+async function addVehicleForSale() {}
+function renderDoc() {}
+async function finalizeDocument() {}
+async function createEmployee() {}
+
+initSession();
+</script>
+</body>
+</html>
+
