@@ -277,20 +277,301 @@ function openTab(id, btn) {
   if (id === 't-manager') loadManagerPanel();
   if (id === 't-stock') loadStocktakerList();
 }
-  async function searchPartsandVin() {}
-  async function loadCars() {}
-async function loadManagerPanel() {}
-async function loadStocktakerList() {}
-async function stockSavePart() {}
-function addServiceToCart() {}
-function addWashToCart() {}
-async function addVehicleForSale() {}
-function renderDoc() {}
-async function finalizeDocument() {}
-async function createEmployee() {}
+function updateCartCount() {
+  const el = document.getElementById('cart-count');
+  if (el) el.innerText = cart.reduce((sum, i) => sum + i.qty, 0);
+}
+
+function addPartToCart(id, num, name, price, cost, maxStock) {
+  if (maxStock <= 0) return alert('Out of stock!');
+  const existing = cart.find(c => c.part_id === id);
+  if (existing) {
+    if (existing.qty >= maxStock) return alert('Maximum available stock reached!');
+    existing.qty++;
+  } else {
+    cart.push({ part_id: id, dept: 'Parts', desc: `${name} (${num})`, qty: 1, price: Number(price), cost: Number(cost || 0) });
+  }
+  updateCartCount();
+  alert(`Added ${name} to Receipt/Invoice!`);
+}
+
+async function searchPartsAndVin() {
+  const q = document.getElementById('vin-search').value.trim();
+  const vBox = document.getElementById('decoded-box');
+  const pList = document.getElementById('parts-list');
+  const dBox = document.getElementById('diagram-results');
+
+  if (q.length >= 10) {
+    vBox.classList.remove('hidden');
+    vBox.innerHTML = `<strong>VIN / Chassis Lookup:</strong> ${q.toUpperCase()} (${q.length === 17 ? 'Standard 17-Digit VIN' : 'JDM Chassis Code'})`;
+  } else {
+    vBox.classList.add('hidden');
+  }
+
+  let query = db.from('parts').select('*').order('name');
+  if (q) query = query.or(`part_number.ilike.%${q}%,name.ilike.%${q}%,compatible_cars.ilike.%${q}%,diagram_group.ilike.%${q}%`);
+  const { data, error } = await query.limit(50);
+  if (error) { pList.innerHTML = `<p style="color:#ff5252">Error loading parts: ${error.message}</p>`; return; }
+
+  const groups = [...new Set((data || []).map(p => p.diagram_group).filter(Boolean))];
+  dBox.innerHTML = groups.map(g => `<button class="btn-small" style="margin:3px" onclick="document.getElementById('vin-search').value='${g.replace(/'/g, "\\'")}';searchPartsAndVin()">${g}</button>`).join('');
+
+  pList.innerHTML = (data && data.length) ? data.map(p => `
+    <div style="border:1px solid #333;padding:10px;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div>
+        <strong>${p.name}</strong> <small style="color:#aaa">(#${p.part_number || 'N/A'})</small><br>
+        <small style="color:#bbb">Fits: ${p.compatible_cars || 'Universal'} | Shelf: ${p.shelf_location || '-'}</small><br>
+        <strong style="color:#69f0ae">J$${Number(p.selling_price || 0).toLocaleString()}</strong> <small>(Stock: ${p.stock_qty || 0})</small>
+        ${p.image_url ? `<br><a href="${p.image_url}" target="_blank" style="color:#4fc3f7;font-size:12px">View Part Photo</a>` : ''}
+      </div>
+      <button class="btn-green" style="width:auto;padding:8px 12px" onclick="addPartToCart('${p.id}','${(p.part_number||'').replace(/'/g,"\\'")}','${(p.name||'').replace(/'/g,"\\'")}',${p.selling_price||0},${p.cost_price||0},${p.stock_qty||0})">+ Cart</button>
+    </div>
+  `).join('') : '<p style="color:#aaa">No matching parts found.</p>';
+}
+
+async function loadStocktakerList() {
+  const box = document.getElementById('stock-adjust-list');
+  const { data } = await db.from('parts').select('*').order('name');
+  box.innerHTML = (data || []).map(p => `
+    <div style="border-bottom:1px solid #333;padding:8px 0;display:flex;justify-content:space-between;align-items:center">
+      <div><strong>${p.name}</strong> <small>(#${p.part_number || '-'})</small><br><small>Shelf: ${p.shelf_location || '-'} | J$${Number(p.selling_price||0).toLocaleString()}</small></div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button class="btn-small" onclick="adjustStock('${p.id}', ${(p.stock_qty||0) - 1})">-</button>
+        <strong>${p.stock_qty || 0}</strong>
+        <button class="btn-small" onclick="adjustStock('${p.id}', ${(p.stock_qty||0) + 1})">+</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function adjustStock(id, newQty) {
+  if (newQty < 0) return;
+  await db.from('parts').update({ stock_qty: newQty }).eq('id', id);
+  await logActivity('Stocktaker', `Updated stock qty to ${newQty}`);
+  loadStocktakerList();
+  searchPartsAndVin();
+}
+
+async function stockSavePart() {
+  const btn = document.getElementById('st-save-btn');
+  btn.disabled = true; btn.innerText = 'Saving...';
+  try {
+    let image_url = null;
+    const fileInput = document.getElementById('st-file');
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+      const f = fileInput.files[0];
+      const path = `parts/${Date.now()}_${f.name.replace(/[^a-zA-Z0-9._-]/g, '')}`;
+      const { error: upErr } = await db.storage.from('part-images').upload(path, f);
+      if (!upErr) {
+        const { data: urlData } = db.storage.from('part-images').getPublicUrl(path);
+        image_url = urlData.publicUrl;
+      }
+    }
+    const payload = {
+      part_number: document.getElementById('st-num').value.trim(),
+      name: document.getElementById('st-name').value.trim(),
+      compatible_cars: document.getElementById('st-cars').value.trim(),
+      diagram_group: document.getElementById('st-diag').value.trim(),
+      condition: document.getElementById('st-cond').value,
+      shelf_location: document.getElementById('st-shelf').value.trim(),
+      cost_price: Number(document.getElementById('st-cost').value || 0),
+      selling_price: Number(document.getElementById('st-price').value || 0),
+      stock_qty: Number(document.getElementById('st-qty').value || 0),
+      image_url
+    };
+    if (!payload.name) throw new Error('Part Name is required.');
+    const { error } = await db.from('parts').insert([payload]);
+    if (error) throw error;
+    await logActivity('Stocktaker', `Added part: ${payload.name}`);
+    ['st-num','st-name','st-cars','st-diag','st-shelf','st-cost','st-price','st-qty','st-file'].forEach(id => document.getElementById(id).value = '');
+    alert('Part saved to inventory!');
+    loadStocktakerList();
+    searchPartsAndVin();
+  } catch (e) {
+    alert('Error saving part: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.innerText = 'Save New Part to Inventory';
+  }
+}
+
+function addServiceToCart(dept, desc, staff, cost, price) {
+  if (!desc || !price) return alert('Please enter a description and price.');
+  cart.push({ dept, desc: staff ? `${desc} (${staff})` : desc, qty: 1, price: Number(price), cost: Number(cost || 0) });
+  updateCartCount();
+  alert(`Added ${dept} item to Receipt/Invoice!`);
+}
+
+function addWashToCart() {
+  const type = document.getElementById('wash-type').value;
+  const pkg = document.getElementById('wash-pkg').value;
+  const note = document.getElementById('wash-note').value.trim();
+  const price = Number(pkg.split('-').pop().trim()) || 1500;
+  const desc = `${type}: ${pkg}${note ? ' - ' + note : ''}`;
+  cart.push({ dept: 'Car Wash', desc, qty: 1, price, cost: 0 });
+  updateCartCount();
+  document.getElementById('wash-note').value = '';
+  alert('Car Wash added to Receipt/Invoice!');
+}
+
+async function loadCars() {
+  const box = document.getElementById('cars-list');
+  const { data } = await db.from('vehicles').select('*').eq('status', 'Available').order('created_at', { ascending: false });
+  box.innerHTML = (data && data.length) ? data.map(c => `
+    <div style="border:1px solid #333;padding:10px;border-radius:8px;margin-top:8px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <strong>${c.year_make_model}</strong> <small>(Stock #${c.stock_number || '-'})</small><br>
+        <small>VIN: ${c.vin || 'N/A'}</small><br>
+        <strong style="color:#69f0ae">J$${Number(c.selling_price || 0).toLocaleString()}</strong>
+      </div>
+      <button class="btn-green" style="width:auto;padding:8px 12px" onclick="cart.push({vehicle_id:'${c.id}',dept:'Vehicle Sales',desc:'${(c.year_make_model||'').replace(/'/g,"\\'")} (VIN: ${c.vin||''})',qty:1,price:${c.selling_price||0},cost:${c.purchase_cost||0}});updateCartCount();alert('Vehicle added to Receipt/Invoice!')">Sell / Bill</button>
+    </div>
+  `).join('') : '<p style="color:#aaa;margin-top:8px">No vehicles currently listed.</p>';
+}
+
+async function addVehicleForSale() {
+  const payload = {
+    stock_number: document.getElementById('car-stk').value.trim(),
+    year_make_model: document.getElementById('car-ymm').value.trim(),
+    vin: document.getElementById('car-vin').value.trim(),
+    purchase_cost: Number(document.getElementById('car-cost').value || 0),
+    selling_price: Number(document.getElementById('car-price').value || 0),
+    status: 'Available'
+  };
+  if (!payload.year_make_model || !payload.selling_price) return alert('Enter Year/Make/Model and Selling Price.');
+  const { error } = await db.from('vehicles').insert([payload]);
+  if (error) return alert('Error adding vehicle: ' + error.message);
+  await logActivity('Vehicle Sales', `Listed vehicle: ${payload.year_make_model}`);
+  ['car-stk','car-ymm','car-vin','car-cost','car-price'].forEach(id => document.getElementById(id).value = '');
+  alert('Vehicle added to lot!');
+  loadCars();
+}
+
+function renderDoc() {
+  const dtype = document.getElementById('doc-type').value;
+  document.getElementById('p-dtype').innerText = dtype;
+  document.getElementById('p-cust').innerText = document.getElementById('cust-name').value.trim() || 'Walk-in Customer';
+  if (document.getElementById('p-staff')) document.getElementById('p-staff').innerText = profile ? profile.staff_name : '';
+
+  const tbody = document.querySelector('#doc-preview table tbody') || (() => {
+    const tb = document.createElement('tbody');
+    document.querySelector('#doc-preview table').appendChild(tb);
+    return tb;
+  })();
+
+  let total = 0;
+  tbody.innerHTML = cart.map((item, idx) => {
+    const amt = item.price * item.qty;
+    total += amt;
+    return `<tr><td>${item.dept}</td><td>${item.desc}</td><td>${item.qty}</td><td>J$${amt.toLocaleString()} <span class="no-print" style="color:#ff5252;cursor:pointer" onclick="cart.splice(${idx},1);updateCartCount();renderDoc()">[x]</span></td></tr>`;
+  }).join('');
+  document.getElementById('p-total').innerText = total.toLocaleString();
+}
+async function finalizeDocument() {
+  if (!cart.length) return alert('Your receipt/invoice is empty!');
+  const dtype = document.getElementById('doc-type').value;
+  const totalRev = cart.reduce((s, i) => s + (i.price * i.qty), 0);
+  const totalCost = cart.reduce((s, i) => s + ((i.cost || 0) * i.qty), 0);
+
+  if (dtype !== 'ESTIMATE') {
+    const { error } = await db.from('sales').insert([{
+      doc_type: dtype,
+      customer_name: document.getElementById('cust-name').value.trim() || 'Walk-in Customer',
+      customer_phone: document.getElementById('cust-phone').value.trim(),
+      customer_vehicle: document.getElementById('cust-veh').value.trim(),
+      items: cart,
+      total_amount: totalRev,
+      total_cost: totalCost,
+      staff_email: user.email,
+      staff_name: profile.staff_name
+    }]);
+    if (error) return alert('Error saving sale: ' + error.message);
+
+    for (const item of cart) {
+      if (item.part_id) {
+        const { data: p } = await db.from('parts').select('stock_qty').eq('id', item.part_id).single();
+        if (p) await db.from('parts').update({ stock_qty: Math.max(0, (p.stock_qty || 0) - item.qty) }).eq('id', item.part_id);
+      }
+      if (item.vehicle_id) {
+        await db.from('vehicles').update({ status: 'Sold' }).eq('id', item.vehicle_id);
+      }
+    }
+    await logActivity('Billing', `Finalized ${dtype} for J$${totalRev.toLocaleString()}`);
+  }
+  window.print();
+  if (dtype !== 'ESTIMATE') {
+    cart = [];
+    updateCartCount();
+    renderDoc();
+    searchPartsAndVin();
+    loadCars();
+  }
+}
+
+async function loadManagerPanel() {
+  const { data: sales } = await db.from('sales').select('*').order('created_at', { ascending: false });
+  let rev = 0, cost = 0;
+  const perf = {};
+  (sales || []).forEach(s => {
+    rev += Number(s.total_amount || 0);
+    cost += Number(s.total_cost || 0);
+    const k = s.staff_name || s.staff_email || 'Unknown';
+    perf[k] = (perf[k] || 0) + Number(s.total_amount || 0);
+  });
+  document.getElementById('m-rev').innerText = 'J$' + rev.toLocaleString();
+  document.getElementById('m-cost').innerText = 'J$' + cost.toLocaleString();
+  document.getElementById('m-prof').innerText = 'J$' + (rev - cost).toLocaleString();
+
+  document.getElementById('m-perf').innerHTML = Object.entries(perf).map(([k, v]) => `<div style="padding:4px 0;border-bottom:1px solid #333">${k}: <strong>J$${v.toLocaleString()}</strong></div>`).join('') || '<small>No sales yet.</small>';
+  document.getElementById('m-sales-list').innerHTML = (sales || []).slice(0, 30).map(s => `
+    <div style="padding:6px 0;border-bottom:1px solid #333;font-size:12px">
+      <strong>${s.doc_type}</strong> - ${s.customer_name} | Rev: J$${Number(s.total_amount||0).toLocaleString()} | Profit: J$${(Number(s.total_amount||0)-Number(s.total_cost||0)).toLocaleString()} <small>(by ${s.staff_name || s.staff_email})</small>
+    </div>
+  `).join('');
+
+  const { data: staff } = await db.from('profiles').select('*').order('staff_name');
+  if (document.getElementById('m-staff-list')) {
+    document.getElementById('m-staff-list').innerHTML = (staff || []).map(st => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #333">
+        <span>${st.staff_name} (${st.role}) - <strong>${st.is_active === false ? 'Inactive' : 'Active'}</strong></span>
+        <button class="btn-small" onclick="toggleStaff('${st.id}', ${st.is_active === false})">${st.is_active === false ? 'Activate' : 'Deactivate'}</button>
+      </div>
+    `).join('');
+  }
+
+  const { data: logs } = await db.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(40);
+  if (document.getElementById('m-logs-list')) {
+    document.getElementById('m-logs-list').innerHTML = (logs || []).map(l => `<div style="font-size:11px;padding:3px 0;border-bottom:1px solid #222">[${l.department}] <strong>${l.staff_email}</strong>: ${l.action}</div>`).join('');
+  }
+}
+
+async function toggleStaff(id, makeActive) {
+  await db.from('profiles').update({ is_active: makeActive }).eq('id', id);
+  loadManagerPanel();
+}
+
+async function createEmployee() {
+  const staff_name = document.getElementById('new-st-name').value.trim();
+  const email = document.getElementById('new-st-email').value.trim();
+  const password = document.getElementById('new-st-pass').value;
+  const role = document.getElementById('new-st-role').value;
+  if (!staff_name || !email || password.length < 6) return alert('Enter full name, email, and a password (min 6 chars).');
+
+  const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+  const { data, error } = await tempClient.auth.signUp({ email, password });
+  if (error) return alert('Error creating staff login: ' + error.message);
+  if (data && data.user) {
+    await db.from('profiles').upsert([{ id: data.user.id, staff_name, role, is_active: true }]);
+    await logActivity('Manager', `Created staff account for ${staff_name} (${role})`);
+    ['new-st-name','new-st-email','new-st-pass'].forEach(id => document.getElementById(id).value = '');
+    alert(`Staff account created for ${staff_name}!`);
+    loadManagerPanel();
+  }
+}
 
 initSession();
 </script>
 </body>
 </html>
+
+
 
