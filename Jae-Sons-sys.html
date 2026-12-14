@@ -193,7 +193,7 @@ input,select{background:#2a2a2a;border:1px solid #444;color:#fff}button{backgrou
 let db = null;
 try {
   const SUPABASE_URL = 'https://' + 'qrulkdobmdtatblxlygd.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_8gO7LQHVEqvxE9WJZDiTRg_IhicGqH6';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFydWxrZG9ibWR0YXRibHhseWdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MzM5MTAsImV4cCI6MjEwOTUwOTkxMH0.agjGWKmuPN_3lxGFCXfWdY9nFgKrsisP5gdy1-Gg02o';
   db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 } catch (e) {
   alert('Supabase Init Error: ' + e.message);
@@ -207,7 +207,7 @@ async function logActivity(dept, action) {
 }
 
 async function login() {
- alert('Button clicked! ');
+ 
   const msg = document.getElementById('login-msg');
   try {
     msg.style.color = '#ffd54f';
