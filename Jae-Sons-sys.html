@@ -177,3 +177,285 @@ button:disabled{opacity:0.6;cursor:not-allowed}
           <p>In-House & Mobile</p>
           <span class="dept-badge">Packages</span>
         </div>
+        <div class="dept-card" onclick="openTab('t-transport')">
+          <span class="dept-icon">🚚</span>
+          <h4>Transport & Towing</h4>
+          <p>Fleet & Dispatch</p>
+          <span class="dept-badge">Route Logs</span>
+        </div>
+        <div class="dept-card" onclick="openTab('t-reports')">
+          <span class="dept-icon">📊</span>
+          <h4>Reports & Staff</h4>
+          <p>Admin & Logs</p>
+          <span class="dept-badge">Sales History</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. AUTO PARTS & GEMINI AI DECODER TAB -->
+    <div id="t-parts" class="hidden">
+      <div class="card">
+        <h3>Auto Parts & Gemini AI VIN Decoder</h3>
+        <div class="search-row">
+          <input type="text" id="part-search" placeholder="Enter VIN, Chassis #, OEM Part #, or Name...">
+          <button class="btn-blue search-row button" onclick="decodeWithGemini()">✨ Decode AI</button>
+        </div>
+        <div id="ai-decode-output" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>Parts Inventory</h3>
+        <div id="parts-list"><p style="color:#888;font-size:13px;">Loading inventory...</p></div>
+      </div>
+    </div>
+
+    <!-- 3. CAR SALES TAB -->
+    <div id="t-cars" class="hidden">
+      <div class="card">
+        <h3>Car Sales Inventory</h3>
+        <p style="color:#aaa;font-size:13px;">Manage vehicles on the lot, sourcing requests, and deal sheets.</p>
+        <div id="cars-list" style="margin-top:10px;"><p style="color:#888;font-size:13px;">No vehicles loaded yet.</p></div>
+      </div>
+    </div>
+
+    <!-- 4. REPAIR SHOP TAB -->
+    <div id="t-repairs" class="hidden">
+      <div class="card">
+        <h3>Repair Shop & Service Bays</h3>
+        <p style="color:#aaa;font-size:13px;">Log diagnostics, mechanic labor hours, and active bay jobs.</p>
+      </div>
+    </div>
+
+    <!-- 5. CAR WASH TAB -->
+    <div id="t-wash" class="hidden">
+      <div class="card">
+        <h3>Car Wash & Detailing</h3>
+        <p style="color:#aaa;font-size:13px;">In-house wash bays, mobile detailing queue, and service packages.</p>
+      </div>
+    </div>
+
+    <!-- 6. TRANSPORT & TOWING TAB -->
+    <div id="t-transport" class="hidden">
+      <div class="card">
+        <h3>Transport & Towing Dispatch</h3>
+        <p style="color:#aaa;font-size:13px;">Track wrecker dispatches, vehicle pickups, and transport fees.</p>
+      </div>
+    </div>
+
+    <!-- 7. REPORTS & STAFF TAB -->
+    <div id="t-reports" class="hidden">
+      <div class="card">
+        <h3>Sales Reports & Staff Logs</h3>
+        <div id="sales-history-list"><p style="color:#888;font-size:13px;">Loading recent sales...</p></div>
+      </div>
+    </div>
+
+    <!-- 8. QUICK SALE / BILLING CART TAB -->
+    <div id="t-billing" class="hidden">
+      <div class="card">
+        <h3>Quick Sale & Active Cart</h3>
+        <div id="cart-items"><p style="color:#888;font-size:13px;">Your cart is currently empty.</p></div>
+        <div style="margin-top:14px;border-top:1px solid #333;padding-top:12px;">
+          <p style="font-size:16px;font-weight:bold;margin:0 0 10px;">Total: <span id="cart-total">J$0.00</span></p>
+          <button class="btn-green" onclick="checkoutCart()">Complete Sale & Print Receipt</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. SETTINGS TAB -->
+    <div id="t-settings" class="hidden">
+      <div class="welcome-block">
+        <h2>Settings</h2>
+        <p>Configure system options, staff, and business preferences</p>
+      </div>
+
+      <div class="card settings-row" onclick="alert('Jae & Sons Automotive • Mandeville, Jamaica')">
+        <div class="settings-left">
+          <span class="settings-icon">📄</span>
+          <div>
+            <strong>Business Profile & Receipts</strong>
+            <small>Company info, Mandeville address, TRN, invoice setup</small>
+          </div>
+        </div>
+        <span>›</span>
+      </div>
+
+      <div class="card settings-row" onclick="alert('Manage staff accounts in Supabase Authentication')">
+        <div class="settings-left">
+          <span class="settings-icon">👥</span>
+          <div>
+            <strong>Staff & Role Permissions</strong>
+            <small>Manage staff accounts, roles & access levels</small>
+          </div>
+        </div>
+        <span>›</span>
+      </div>
+
+      <div class="card settings-row" onclick="alert('Currency: JMD • GCT: 15%')">
+        <div class="settings-left">
+          <span class="settings-icon">💳</span>
+          <div>
+            <strong>Taxes, Currency & Payments</strong>
+            <small>JMD / USD rates, GCT 15%, payment methods</small>
+          </div>
+        </div>
+        <span>›</span>
+      </div>
+
+      <div class="card settings-row" onclick="alert('Low Stock Threshold: 3 units')">
+        <div class="settings-left">
+          <span class="settings-icon">🎛️</span>
+          <div>
+            <strong>Department Rules & Pricing</strong>
+            <small>Low stock alerts, wash packages, labor rates</small>
+          </div>
+        </div>
+        <span>›</span>
+      </div>
+
+      <div class="card settings-row" onclick="loadDashboardData()">
+        <div class="settings-left">
+          <span class="settings-icon">🛡️</span>
+          <div>
+            <strong>Security & Data Sync</strong>
+            <small>Refresh live Supabase tables & audit logs</small>
+          </div>
+        </div>
+        <span>›</span>
+      </div>
+
+      <p style="color:#777;font-size:12px;text-align:center;margin-top:16px;">System Version v2.4.1 • Up to date</p>
+    </div>
+
+    <!-- FIXED BOTTOM NAVIGATION BAR -->
+    <div class="bottom-nav no-print">
+      <button id="bnav-dash" class="bnav-btn active" onclick="openTab('t-dashboard', this)">
+        <span class="ico">⊞</span>
+        <span>Dashboard</span>
+      </button>
+      <button id="bnav-sale" class="bnav-btn" onclick="openTab('t-billing', this)">
+        <span class="ico">🛒</span>
+        <span>Quick Sale</span>
+      </button>
+      <button id="bnav-parts" class="bnav-btn" onclick="openTab('t-parts', this)">
+        <span class="ico">⚙️</span>
+        <span>AI Parts</span>
+      </button>
+      <button id="bnav-settings" class="bnav-btn" onclick="openTab('t-settings', this)">
+        <span class="ico">⚙️</span>
+        <span>Settings</span>
+      </button>
+    </div>
+
+  </div><!-- End #app-screen -->
+</div><!-- End .container -->
+
+<script>
+  // 1. SUPABASE CONNECTION (Replace SUPABASE_KEY with your actual anon public key)
+  const SUPABASE_URL = "https://supabase.co";
+  const SUPABASE_KEY = "YOUR_SUPABASE_KEY";
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let cart = [];
+
+  // 2. AUTHENTICATION & SESSION
+  async function initSession() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) {
+      showApp(session.user);
+    }
+  }
+
+  async function login() {
+    const email = document.getElementById("login-email").value.trim();
+    const password = document.getElementById("login-pass").value;
+    const msg = document.getElementById("login-msg");
+
+    if (!email || !password) {
+      msg.textContent = "Please enter both email and password.";
+      return;
+    }
+
+    msg.style.color = "#aaa";
+    msg.textContent = "Signing in...";
+
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+
+    if (error) {
+      msg.style.color = "#ff5252";
+      msg.textContent = error.message;
+    } else {
+      msg.textContent = "";
+      showApp(data.user);
+    }
+  }
+
+  async function forgotPassword() {
+    const email = document.getElementById("login-email").value.trim();
+    const msg = document.getElementById("login-msg");
+
+    if (!email) {
+      msg.style.color = "#ff5252";
+      msg.textContent = "Enter your staff email above first, then tap Forgot Password.";
+      return;
+    }
+
+    const { error } = await sb.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.href
+    });
+
+    if (error) {
+      msg.style.color = "#ff5252";
+      msg.textContent = error.message;
+    } else {
+      msg.style.color = "#66bb6a";
+      msg.textContent = "Password reset link sent to " + email;
+    }
+  }
+
+  async function logout() {
+    await sb.auth.signOut();
+    document.getElementById("app-screen").classList.add("hidden");
+    document.getElementById("login-screen").classList.remove("hidden");
+  }
+
+  function showApp(user) {
+    document.getElementById("login-screen").classList.add("hidden");
+    document.getElementById("app-screen").classList.remove("hidden");
+
+    const name = user.email ? user.email.split("@")[0] : "Staff";
+    document.getElementById("user-name-display").textContent = name;
+    document.getElementById("welcome-msg").textContent = "Welcome back, " + name;
+    document.getElementById("live-date-label").textContent =
+      new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + " • Live";
+
+    loadDashboardData();
+  }
+
+  // 3. TAB NAVIGATION
+  function openTab(tabId, btnEl) {
+    const tabs = [
+      "t-dashboard", "t-parts", "t-cars", "t-repairs",
+      "t-wash", "t-transport", "t-reports", "t-billing", "t-settings"
+    ];
+    tabs.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("hidden");
+    });
+
+    const activeTab = document.getElementById(tabId);
+    if (activeTab) activeTab.classList.remove("hidden");
+
+    if (btnEl) {
+      document.querySelectorAll(".bnav-btn").forEach(b => b.classList.remove("active"));
+      btnEl.classList.add("active");
+    }
+  }
+
+  // 4. LOAD LIVE DASHBOARD & PARTS FROM SUPABASE
+  async function loadDashboardData() {
+    try {
+      const { data: parts } = await sb.from("parts").select("*");
+      if (parts) {
+        const lowStock = parts.filter(p => (p.stock || 0) <= 3).length;
+        document.getElementById("dash-low").textContent = lowStock + " Alerts";
