@@ -121,7 +121,7 @@ button:disabled{opacity:0.6;cursor:not-allowed}
           <strong id="user-name-display">Staff</strong>
           <span id="user-role-display" class="role-tag">STAFF</span>
         </div>
-        <button class="icon-logout" title="Log Out" onclick="logout()">⏻</button>
+        <button class="icon-logout" title="Log Out" onclick="logout()" style="font-size:12px;font-weight:bold;padding:4px 8px;border:1px solid #ef5350;border-radius:10px;">Out</button>
       </div>
     </div>
 
@@ -144,7 +144,7 @@ button:disabled{opacity:0.6;cursor:not-allowed}
           <p class="ov-val" id="dash-jobs">0</p>
           <span class="ov-sub sub-muted">Items queued</span>
         </div>
-        <div class="ov-card" onclick="openTab('t-stock')" style="cursor:pointer">
+        <div class="ov-card" onclick="openTab('t-parts')" style="cursor:pointer">
           <span class="ov-label">Low Stock</span>
           <p class="ov-val" style="color:#ef5350" id="dash-low">0 Alerts</p>
           <span class="ov-sub sub-red">Needs restock</span>
@@ -193,21 +193,23 @@ button:disabled{opacity:0.6;cursor:not-allowed}
     </div>
 
     <!-- 2. AUTO PARTS & GEMINI AI DECODER TAB -->
-    <div id="t-parts" class="hidden">
+        <div id="t-parts" class="hidden">
       <div class="card">
         <h3>Auto Parts & Gemini AI VIN Decoder</h3>
-              <div class="card">
+        <div class="search-row">
+          <input type="text" id="part-search" placeholder="Enter VIN, Chassis (e.g. ZRE142), or Part #">
+          <button onclick="decodeWithGemini()">✨ Decode AI</button>
+        </div>
+        <div id="ai-decode-output"></div>
+      </div>
+
+      <div class="card">
         <h3>+ Add Auto Part to Inventory</h3>
         <input type="text" id="new-part-name" placeholder="Part Name (e.g. Nissan Note Oil Filter)">
         <input type="text" id="new-part-sku" placeholder="Part # / Chassis (e.g. 15208-65F0E / NE12)">
         <input type="number" id="new-part-price" placeholder="Price in JMD (e.g. 2500)">
         <input type="number" id="new-part-stock" placeholder="Stock Quantity (e.g. 10)">
         <button class="btn-green" onclick="addPartToInventory()">Save Part to Inventory</button>
-      </div>
-
-      <div class="card">
-        <h3>Parts Inventory</h3>
-        <div id="parts-list"><p style="color:#888;font-size:13px;">Loading inventory...</p></div>
       </div>
 
       <div class="card">
@@ -416,19 +418,27 @@ const SUPABASE_URL = "https://qrulkdobmdtatblxlygd.supabase.co";
     document.getElementById("app-screen").classList.add("hidden");
     document.getElementById("login-screen").classList.remove("hidden");
   }
+function showApp(user) {
+  document.getElementById("login-screen").classList.add("hidden");
+  document.getElementById("app-screen").classList.remove("hidden");
 
-  function showApp(user) {
-    document.getElementById("login-screen").classList.add("hidden");
-    document.getElementById("app-screen").classList.remove("hidden");
+  const OWNER_EMAIL = "YOUR_EMAIL_HERE"; // <-- Put your login email here
+  const isOwner = user.email?.toLowerCase() === OWNER_EMAIL.toLowerCase();
 
-     const name = user.user_metadata?.full_name || "Alvin";
-    document.getElementById("user-name-display").textContent = name;
-    document.getElementById("welcome-msg").textContent = "Welcome back, " + name;
-    document.getElementById("live-date-label").textContent =
-      new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + " • Live";
+  const name = user.user_metadata?.full_name || "Alvin";
+  document.getElementById("user-name-display").textContent = name;
+  document.getElementById("user-role-display").textContent = isOwner ? "OWNER / ADMIN" : "STAFF";
+  document.getElementById("welcome-msg").textContent = "Welcome back, " + name;
+  document.getElementById("live-date-label").textContent =
+    new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + " • Live";
 
-    loadDashboardData();
-  }
+  // Hide Owner-only tabs and cards from regular staff
+  document.getElementById("bnav-settings").style.display = isOwner ? "flex" : "none";
+  const reportsCard = document.querySelector("[onclick=\"openTab('t-reports')\"]");
+  if (reportsCard) reportsCard.style.display = isOwner ? "block" : "none";
+
+  loadDashboardData();
+}
 
   // 3. TAB NAVIGATION
   function openTab(tabId, btnEl) {
