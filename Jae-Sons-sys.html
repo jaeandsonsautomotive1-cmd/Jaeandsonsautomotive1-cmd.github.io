@@ -196,11 +196,18 @@ button:disabled{opacity:0.6;cursor:not-allowed}
     <div id="t-parts" class="hidden">
       <div class="card">
         <h3>Auto Parts & Gemini AI VIN Decoder</h3>
-        <div class="search-row">
-          <input type="text" id="part-search" placeholder="Enter VIN, Chassis #, OEM Part #, or Name...">
-          <button class="btn-blue search-row button" onclick="decodeWithGemini()">✨ Decode AI</button>
-        </div>
-        <div id="ai-decode-output" style="margin-top:12px;"></div>
+              <div class="card">
+        <h3>+ Add Auto Part to Inventory</h3>
+        <input type="text" id="new-part-name" placeholder="Part Name (e.g. Nissan Note Oil Filter)">
+        <input type="text" id="new-part-sku" placeholder="Part # / Chassis (e.g. 15208-65F0E / NE12)">
+        <input type="number" id="new-part-price" placeholder="Price in JMD (e.g. 2500)">
+        <input type="number" id="new-part-stock" placeholder="Stock Quantity (e.g. 10)">
+        <button class="btn-green" onclick="addPartToInventory()">Save Part to Inventory</button>
+      </div>
+
+      <div class="card">
+        <h3>Parts Inventory</h3>
+        <div id="parts-list"><p style="color:#888;font-size:13px;">Loading inventory...</p></div>
       </div>
 
       <div class="card">
@@ -262,69 +269,60 @@ button:disabled{opacity:0.6;cursor:not-allowed}
       </div>
     </div>
 
-    <!-- 9. SETTINGS TAB -->
+        <!-- 9. SETTINGS TAB -->
     <div id="t-settings" class="hidden">
       <div class="welcome-block">
         <h2>Settings</h2>
-        <p>Configure system options, staff, and business preferences</p>
+        <p>Tap any option below to open and manage</p>
       </div>
 
-      <div class="card settings-row" onclick="alert('Jae & Sons Automotive • Mandeville, Jamaica')">
+      <div class="card settings-row" onclick="toggleSettingPanel('set-business')">
         <div class="settings-left">
           <span class="settings-icon">📄</span>
-          <div>
-            <strong>Business Profile & Receipts</strong>
-            <small>Company info, Mandeville address, TRN, invoice setup</small>
-          </div>
+          <div><strong>Business Profile & Receipts</strong><small>Company info, Mandeville address, TRN</small></div>
         </div>
         <span>›</span>
       </div>
+      <div id="set-business" class="card hidden">
+        <input type="text" id="biz-name" value="Jae & Sons Automotive" placeholder="Business Name">
+        <input type="text" id="biz-addr" value="Mandeville, Manchester, Jamaica" placeholder="Shop Address">
+        <input type="text" id="biz-phone" value="876-515-9372" placeholder="Phone Number">
+        <button class="btn-green btn-small" onclick="saveLocalSettings()">Save Business Info</button>
+      </div>
 
-      <div class="card settings-row" onclick="alert('Manage staff accounts in Supabase Authentication')">
+      <div class="card settings-row" onclick="toggleSettingPanel('set-staff')">
         <div class="settings-left">
           <span class="settings-icon">👥</span>
-          <div>
-            <strong>Staff & Role Permissions</strong>
-            <small>Manage staff accounts, roles & access levels</small>
-          </div>
+          <div><strong>Staff & Role Permissions</strong><small>Create new staff login accounts</small></div>
         </div>
         <span>›</span>
       </div>
+      <div id="set-staff" class="card hidden">
+        <input type="email" id="staff-email" placeholder="New Staff Email">
+        <input type="password" id="staff-pass" placeholder="Temporary Password (min 6 chars)">
+        <button class="btn-blue btn-small" onclick="createStaffAccount()">Create Staff Login</button>
+      </div>
 
-      <div class="card settings-row" onclick="alert('Currency: JMD • GCT: 15%')">
+      <div class="card settings-row" onclick="toggleSettingPanel('set-tax')">
         <div class="settings-left">
           <span class="settings-icon">💳</span>
-          <div>
-            <strong>Taxes, Currency & Payments</strong>
-            <small>JMD / USD rates, GCT 15%, payment methods</small>
-          </div>
+          <div><strong>Taxes, Currency & Low Stock Rules</strong><small>GCT %, Currency, Low Stock Alert limit</small></div>
         </div>
         <span>›</span>
       </div>
-
-      <div class="card settings-row" onclick="alert('Low Stock Threshold: 3 units')">
-        <div class="settings-left">
-          <span class="settings-icon">🎛️</span>
-          <div>
-            <strong>Department Rules & Pricing</strong>
-            <small>Low stock alerts, wash packages, labor rates</small>
-          </div>
-        </div>
-        <span>›</span>
+      <div id="set-tax" class="card hidden">
+        <input type="number" id="set-gct" value="15" placeholder="GCT Tax % (e.g. 15)">
+        <input type="number" id="set-low-limit" value="3" placeholder="Low Stock Alert Threshold (e.g. 3)">
+        <button class="btn-green btn-small" onclick="saveLocalSettings()">Save Rules</button>
       </div>
 
-      <div class="card settings-row" onclick="loadDashboardData()">
+      <div class="card settings-row" onclick="loadDashboardData(); alert('Synced with Supabase!')">
         <div class="settings-left">
           <span class="settings-icon">🛡️</span>
-          <div>
-            <strong>Security & Data Sync</strong>
-            <small>Refresh live Supabase tables & audit logs</small>
-          </div>
+          <div><strong>Sync Live Database Now</strong><small>Refresh parts, stock alerts & daily sales</small></div>
         </div>
         <span>›</span>
       </div>
-
-      <p style="color:#777;font-size:12px;text-align:center;margin-top:16px;">System Version v2.4.1 • Up to date</p>
     </div>
 
     <!-- FIXED BOTTOM NAVIGATION BAR -->
@@ -423,7 +421,7 @@ const SUPABASE_URL = "https://qrulkdobmdtatblxlygd.supabase.co";
     document.getElementById("login-screen").classList.add("hidden");
     document.getElementById("app-screen").classList.remove("hidden");
 
-    const name = user.email ? user.email.split("@")[0] : "Staff";
+     const name = user.user_metadata?.full_name || "Alvin";
     document.getElementById("user-name-display").textContent = name;
     document.getElementById("welcome-msg").textContent = "Welcome back, " + name;
     document.getElementById("live-date-label").textContent =
@@ -556,6 +554,49 @@ const SUPABASE_URL = "https://qrulkdobmdtatblxlygd.supabase.co";
     cart = [];
     updateCartCount();
     loadDashboardData();
+  }
+  // 7. ADD INVENTORY & INTERACTIVE SETTINGS
+  async function addPartToInventory() {
+    const name = document.getElementById("new-part-name").value.trim();
+    const sku = document.getElementById("new-part-sku").value.trim();
+    const price = Number(document.getElementById("new-part-price").value);
+    const stock = Number(document.getElementById("new-part-stock").value);
+
+    if (!name || !price) return alert("Enter at least the Part Name and Price.");
+
+    const { error } = await sb.from("parts").insert([{ name, sku, price, stock }]);
+    if (error) return alert("Error saving part: " + error.message);
+
+    alert("Part added to inventory!");
+    document.getElementById("new-part-name").value = "";
+    document.getElementById("new-part-sku").value = "";
+    document.getElementById("new-part-price").value = "";
+    document.getElementById("new-part-stock").value = "";
+    loadDashboardData();
+  }
+
+  function toggleSettingPanel(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("hidden");
+  }
+
+  function saveLocalSettings() {
+    localStorage.setItem("jae_biz_name", document.getElementById("biz-name").value);
+    localStorage.setItem("jae_biz_addr", document.getElementById("biz-addr").value);
+    localStorage.setItem("jae_biz_phone", document.getElementById("biz-phone").value);
+    localStorage.setItem("jae_gct", document.getElementById("set-gct").value);
+    localStorage.setItem("jae_low_limit", document.getElementById("set-low-limit").value);
+    alert("Settings saved!");
+  }
+
+  async function createStaffAccount() {
+    const email = document.getElementById("staff-email").value.trim();
+    const password = document.getElementById("staff-pass").value;
+    if (!email || password.length < 6) return alert("Enter a valid email and 6+ character password.");
+
+    const { error } = await sb.auth.signUp({ email, password });
+    if (error) return alert("Error: " + error.message);
+    alert("Staff account created for " + email + "!");
   }
 
   initSession();
