@@ -218,12 +218,15 @@ button:disabled{opacity:0.6;cursor:not-allowed}
       </div>
     </div>
 
-    <!-- 3. CAR SALES TAB -->
+        <!-- 3. CAR SALES TAB -->
     <div id="t-cars" class="hidden">
       <div class="card">
-        <h3>Car Sales Inventory</h3>
-        <p style="color:#aaa;font-size:13px;">Manage vehicles on the lot, sourcing requests, and deal sheets.</p>
-        <div id="cars-list" style="margin-top:10px;"><p style="color:#888;font-size:13px;">No vehicles loaded yet.</p></div>
+        <h3>Car Sales Inventory & Deals</h3>
+        <input type="text" id="car-title" placeholder="Vehicle (e.g. 2018 Honda Vezel Hybrid)">
+        <input type="text" id="car-details" placeholder="Chassis / Plate / Buyer Notes">
+        <input type="number" id="car-amount" placeholder="Price in JMD (e.g. 2450000)">
+        <button class="btn-green" onclick="addOperation('cars', 'car-title', 'car-details', 'car-amount')">+ Add Vehicle / Deal</button>
+        <div id="list-cars" style="margin-top:14px;"></div>
       </div>
     </div>
 
@@ -231,7 +234,11 @@ button:disabled{opacity:0.6;cursor:not-allowed}
     <div id="t-repairs" class="hidden">
       <div class="card">
         <h3>Repair Shop & Service Bays</h3>
-        <p style="color:#aaa;font-size:13px;">Log diagnostics, mechanic labor hours, and active bay jobs.</p>
+        <input type="text" id="rep-title" placeholder="Vehicle & Job (e.g. Toyota Axio - Brake Pads)">
+        <input type="text" id="rep-details" placeholder="Bay # / Mechanic / Parts Used">
+        <input type="number" id="rep-amount" placeholder="Labor & Service Fee (JMD)">
+        <button class="btn-green" onclick="addOperation('repairs', 'rep-title', 'rep-details', 'rep-amount')">+ Log Repair Job</button>
+        <div id="list-repairs" style="margin-top:14px;"></div>
       </div>
     </div>
 
@@ -239,7 +246,16 @@ button:disabled{opacity:0.6;cursor:not-allowed}
     <div id="t-wash" class="hidden">
       <div class="card">
         <h3>Car Wash & Detailing</h3>
-        <p style="color:#aaa;font-size:13px;">In-house wash bays, mobile detailing queue, and service packages.</p>
+        <input type="text" id="wash-title" placeholder="Vehicle / Plate (e.g. White Probox - PG 1234)">
+        <select id="wash-details">
+          <option value="Full Wash & Vacuum">Full Wash & Vacuum</option>
+          <option value="Engine Wash">Engine Wash</option>
+          <option value="Interior Detailing">Interior Detailing</option>
+          <option value="Mobile Wash Dispatch">Mobile Wash Dispatch</option>
+        </select>
+        <input type="number" id="wash-amount" placeholder="Package Price in JMD (e.g. 2500)">
+        <button class="btn-green" onclick="addOperation('wash', 'wash-title', 'wash-details', 'wash-amount')">+ Queue Wash Job</button>
+        <div id="list-wash" style="margin-top:14px;"></div>
       </div>
     </div>
 
@@ -247,9 +263,14 @@ button:disabled{opacity:0.6;cursor:not-allowed}
     <div id="t-transport" class="hidden">
       <div class="card">
         <h3>Transport & Towing Dispatch</h3>
-        <p style="color:#aaa;font-size:13px;">Track wrecker dispatches, vehicle pickups, and transport fees.</p>
+        <input type="text" id="tow-title" placeholder="Vehicle & Pickup -> Dropoff (e.g. Mandeville to Kingston)">
+        <input type="text" id="tow-details" placeholder="Driver / Truck / Contact Phone">
+        <input type="number" id="tow-amount" placeholder="Dispatch Fee in JMD">
+        <button class="btn-green" onclick="addOperation('transport', 'tow-title', 'tow-details', 'tow-amount')">+ Log Dispatch</button>
+        <div id="list-transport" style="margin-top:14px;"></div>
       </div>
     </div>
+
 
     <!-- 7. REPORTS & STAFF TAB -->
     <div id="t-reports" class="hidden">
@@ -422,7 +443,7 @@ function showApp(user) {
   document.getElementById("login-screen").classList.add("hidden");
   document.getElementById("app-screen").classList.remove("hidden");
 
-  const OWNER_EMAIL = "jaeandsonsautomotive1@gmail.com 
+  const OWNER_EMAIL = "jaeandsonsautomotive1@gmail.com";
   const isOwner = user.email?.toLowerCase() === OWNER_EMAIL.toLowerCase();
 
   const name = user.user_metadata?.full_name || "Alvin";
@@ -438,6 +459,7 @@ function showApp(user) {
   if (reportsCard) reportsCard.style.display = isOwner ? "block" : "none";
 
   loadDashboardData();
+  loadOperations();
 }
 
   // 3. TAB NAVIGATION
@@ -607,6 +629,57 @@ function showApp(user) {
     const { error } = await sb.auth.signUp({ email, password });
     if (error) return alert("Error: " + error.message);
     alert("Staff account created for " + email + "!");
+  }
+  // 8. DEPARTMENTS & SALES REPORTS
+  async function addOperation(dept, titleId, detailsId, amountId) {
+    const title = document.getElementById(titleId).value.trim();
+    const details = document.getElementById(detailsId).value.trim();
+    const amount = Number(document.getElementById(amountId).value || 0);
+    if (!title) return alert("Please enter a description or vehicle name.");
+
+    const { error } = await sb.from("operations").insert([{ dept, title, details, amount }]);
+    if (error) return alert("Error saving: " + error.message);
+
+    document.getElementById(titleId).value = "";
+    if (document.getElementById(detailsId).tagName === "INPUT") document.getElementById(detailsId).value = "";
+    document.getElementById(amountId).value = "";
+    loadOperations();
+  }
+
+  async function loadOperations() {
+    const { data } = await sb.from("operations").select("*").order("created_at", { ascending: false });
+    if (!data) return;
+
+    ["cars", "repairs", "wash", "transport"].forEach(dept => {
+      const el = document.getElementById("list-" + dept);
+      const items = data.filter(row => row.dept === dept);
+      if (dept === "cars" && document.getElementById("dash-cars-badge")) {
+        document.getElementById("dash-cars-badge").textContent = items.length + " Listed";
+      }
+      el.innerHTML = items.length ? items.map(item => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #2a2a2a;">
+          <div>
+            <strong style="font-size:14px;">${item.title}</strong>
+            <div style="font-size:11px;color:#999;">${item.details || ""} • ${item.status}</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <strong style="color:#66bb6a;font-size:13px;">J$${Number(item.amount || 0).toLocaleString()}</strong>
+            <button class="btn-blue btn-small" onclick="addToCart('${item.title.replace(/'/g, "")}', ${Number(item.amount || 0)}); alert('Added to Quick Sale Cart!')">+ Cart</button>
+          </div>
+        </div>
+      `).join("") : "<p style='color:#888;font-size:13px;'>No active entries yet.</p>";
+    });
+
+    const { data: sales } = await sb.from("sales").select("*").order("created_at", { ascending: false });
+    const repEl = document.getElementById("sales-history-list");
+    if (repEl && sales) {
+      repEl.innerHTML = sales.length ? sales.slice(0, 25).map(s => `
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2a2a2a;font-size:13px;">
+          <span>${s.created_at ? new Date(s.created_at).toLocaleString() : "Sale"} (${Array.isArray(s.items) ? s.items.length : 1} items)</span>
+          <strong style="color:#66bb6a;">J$${Number(s.total || 0).toLocaleString()}</strong>
+        </div>
+      `).join("") : "<p style='color:#888;font-size:13px;'>No sales recorded yet.</p>";
+    }
   }
 
   initSession();
