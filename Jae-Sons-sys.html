@@ -256,11 +256,13 @@ async function initSession() {
         staff_name: (prof && prof.staff_name) || user.email,
         role: (prof && prof.role) || 'manager'
       };
-      document.getElementById('user-badge').innerText = `${profile.staff_name} (${String(profile.role).toUpperCase()})`;
+            document.getElementById('user-badge').innerText = `${profile.staff_name} (${String(profile.role).toUpperCase()})`;
       document.getElementById('nav-stock').classList.toggle('hidden', !['manager','stocktaker'].includes(profile.role));
       document.getElementById('nav-mgr').classList.toggle('hidden', profile.role !== 'manager');
       document.getElementById('mgr-add-car').classList.toggle('hidden', profile.role !== 'manager');
       searchPartsAndVin(); loadCars();
+      loadDashboardStats();
+      openTab('t-dashboard', document.getElementById('nav-dashboard'));
       if (profile.role === 'manager') loadManagerPanel();
       if (['manager','stocktaker'].includes(profile.role)) loadStocktakerList();
     }
@@ -268,20 +270,27 @@ async function initSession() {
     document.getElementById('login-msg').innerText = 'Session Error: ' + err.message;
   }
 }
+
 function openTab(id, btn) {
-  ['t-parts','t-stock','t-repairs','t-wash','t-taxi','t-cars','t-billing','t-manager'].forEach(t => document.getElementById(t).classList.add('hidden'));
+  ['t-dashboard','t-parts','t-stock','t-repairs','t-wash','t-taxi','t-cars','t-billing','t-manager'].forEach(t => {
+    const el = document.getElementById(t);
+    if (el) el.classList.add('hidden');
+  });
   document.getElementById(id).classList.remove('hidden');
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
   if (id === 't-billing') renderDoc();
   if (id === 't-manager') loadManagerPanel();
   if (id === 't-stock') loadStocktakerList();
 }
-function updateCartCount() {
-  const el = document.getElementById('cart-count');
-  if (el) el.innerText = cart.reduce((sum, i) => sum + i.qty, 0);
-}
 
+function updateCartCount() {
+  const count = cart.reduce((sum, i) => sum + i.qty, 0);
+  const el = document.getElementById('cart-count');
+  if (el) el.innerText = count;
+  const jobEl = document.getElementById('dash-jobs');
+  if (jobEl) jobEl.innerText = count;
+}
 function addPartToCart(id, num, name, price, cost, maxStock) {
   if (maxStock <= 0) return alert('Out of stock!');
   const existing = cart.find(c => c.part_id === id);
@@ -505,6 +514,39 @@ async function finalizeDocument() {
     searchPartsAndVin();
     loadCars();
   }
+}
+async function loadDashboardStats() {
+  // 1. Set welcome name
+  const wEl = document.getElementById('welcome-msg');
+  if (wEl && profile) wEl.innerText = `Welcome back, ${profile.staff_name}`;
+
+  // 2. Calculate Today's Revenue from your 'sales' table
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const { data: todaySales } = await db
+    .from('sales')
+    .select('total_amount')
+    .gte('created_at', todayStart.toISOString());
+
+  const dailyRev = (todaySales || []).reduce((sum, s) => sum + Number(s.total_amount || 0), 0);
+  const revEl = document.getElementById('dash-rev');
+  if (revEl) revEl.innerText = `J$${dailyRev.toLocaleString()}`;
+
+  // 3. Count Low Stock Alerts (parts with 3 or fewer left) from your 'parts' table
+  const { data: lowParts } = await db
+    .from('parts')
+    .select('id')
+    .lte('stock_qty', 3);
+
+  const lowEl = document.getElementById('dash-low');
+  if (lowEl) {
+    const count = (lowParts || []).length;
+    lowEl.innerText = `${count} Alert${count === 1 ? '' : 's'}`;
+  }
+
+  // 4. Sync Active Cart count
+  const jobEl = document.getElementById('dash-jobs');
+  if (jobEl) jobEl.innerText = cart.reduce((sum, i) => sum + i.qty, 0);
 }
 
 async function loadManagerPanel() {
