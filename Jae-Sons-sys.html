@@ -351,7 +351,7 @@ button:disabled{opacity:0.6;cursor:not-allowed}
 </div><!-- End .container -->
 
 <script>
-  // 1. SUPABASE CONNECTION (Replace SUPABASE_KEY with your actual anon public key)
+  // 1. SUPABASE CONNECTION (sb_publishable_8gO7LQHVEqvxE9WJZDItRg_IhicGqH6)
   const SUPABASE_URL = "https://supabase.co";
   const SUPABASE_KEY = "YOUR_SUPABASE_KEY";
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -459,3 +459,106 @@ button:disabled{opacity:0.6;cursor:not-allowed}
       if (parts) {
         const lowStock = parts.filter(p => (p.stock || 0) <= 3).length;
         document.getElementById("dash-low").textContent = lowStock + " Alerts";
+        renderParts(parts);
+      }
+
+      const { data: sales } = await sb.from("sales").select("*");
+      if (sales) {
+        const totalRev = sales.reduce((sum, s) => sum + Number(s.total || 0), 0);
+        document.getElementById("dash-rev").textContent = "J$" + totalRev.toLocaleString();
+      }
+    } catch (err) {
+      console.error("Dashboard load error:", err);
+    }
+  }
+
+  function renderParts(parts) {
+    const container = document.getElementById("parts-list");
+    if (!parts.length) {
+      container.innerHTML = "<p style='color:#888;font-size:13px;'>No parts found in inventory.</p>";
+      return;
+    }
+    container.innerHTML = parts.map(p => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #2a2a2a;">
+        <div>
+          <strong style="font-size:14px;">${p.name || "Unnamed Part"}</strong>
+          <div style="font-size:11px;color:#999;">SKU: ${p.sku || "N/A"} • Stock: ${p.stock ?? 0}</div>
+        </div>
+        <button class="btn-green btn-small" onclick="addToCart('${(p.name || "Part").replace(/'/g, "")}', ${Number(p.price || 0)})">
+          + J$${Number(p.price || 0).toLocaleString()}
+        </button>
+      </div>
+    `).join("");
+  }
+
+  // 5. GEMINI AI VIN / CHASSIS / PART DECODER
+  async function decodeWithGemini() {
+    const query = document.getElementById("part-search").value.trim();
+    const out = document.getElementById("ai-decode-output");
+
+    if (!query) {
+      out.innerHTML = "<p style='color:#ff5252;font-size:13px;'>Enter a VIN, Chassis code, or Part number first.</p>";
+      return;
+    }
+
+    out.innerHTML = "<div class='vehicle-banner'>⏳ Gemini AI is decoding <strong>" + query + "</strong>...</div>";
+
+    try {
+      const { data, error } = await sb.functions.invoke("gemini-decoder", {
+        body: { query }
+      });
+
+      if (error) throw error;
+
+      const reply = data?.result || data?.text || JSON.stringify(data);
+      out.innerHTML = `
+        <div class="vehicle-banner">
+          <strong style="color:#90caf9;display:block;margin-bottom:6px;">✨ Gemini AI Decode Result:</strong>
+          <div style="font-size:13px;line-height:1.5;white-space:pre-wrap;">${reply}</div>
+        </div>
+      `;
+    } catch (err) {
+      out.innerHTML = `<div class="vehicle-banner" style="border-color:#d32f2f;background:#2a1515;">
+        <strong>Decode Error:</strong> ${err.message || "Could not reach gemini-decoder function."}
+      </div>`;
+    }
+  }
+
+  // 6. CART & QUICK SALE
+  function addToCart(name, price) {
+    cart.push({ name, price });
+    updateCartCount();
+  }
+
+  function updateCartCount() {
+    document.getElementById("dash-jobs").textContent = cart.length;
+    const total = cart.reduce((sum, item) => sum + item.price, 0);
+    document.getElementById("cart-total").textContent = "J$" + total.toLocaleString();
+
+    const list = document.getElementById("cart-items");
+    if (!cart.length) {
+      list.innerHTML = "<p style='color:#888;font-size:13px;'>Your cart is currently empty.</p>";
+      return;
+    }
+    list.innerHTML = cart.map(item => `
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2a2a2a;font-size:13px;">
+        <span>${item.name}</span>
+        <span>J$${item.price.toLocaleString()}</span>
+      </div>
+    `).join("");
+  }
+
+  async function checkoutCart() {
+    if (!cart.length) return alert("Cart is empty.");
+    const total = cart.reduce((sum, item) => sum + item.price, 0);
+    await sb.from("sales").insert([{ items: cart, total }]);
+    alert("Sale recorded: J$" + total.toLocaleString());
+    cart = [];
+    updateCartCount();
+    loadDashboardData();
+  }
+
+  initSession();
+</script>
+</body>
+</html>
