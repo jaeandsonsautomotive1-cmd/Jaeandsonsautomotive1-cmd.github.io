@@ -640,22 +640,29 @@ function showApp(user) {
     `;
   }
 
-  async function checkoutCart() {
+    async function checkoutCart() {
     if (!cart.length) return alert("Cart is empty.");
     const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0), 0);
     const gctRate = Number(localStorage.getItem("jae_gct") || 0);
     const total = subtotal + Math.round(subtotal * (gctRate / 100));
     const soldItems = [...cart];
 
-    const { error } = await sb.from("sales").insert([{ items: soldItems, total }]);
-    if (error) return alert("Error saving sale: " + error.message);
-
     renderDocument("RECEIPT", soldItems);
     cart = [];
     updateCartCount();
-    loadDashboardData();
-  }
 
+    try {
+      const { error } = await sb.from("sales").insert([{ items: soldItems, total }]);
+      if (error) {
+        alert("Receipt created, but Supabase did not save the sale: " + error.message);
+      } else {
+        if (typeof loadDashboardData === "function") loadDashboardData();
+        if (typeof loadOperations === "function") loadOperations();
+      }
+    } catch (err) {
+      alert("Receipt created, but database error occurred: " + err.message);
+    }
+  
   // 7. ADD INVENTORY & INTERACTIVE SETTINGS
   async function addPartToInventory() {
     const name = document.getElementById("new-part-name").value.trim();
