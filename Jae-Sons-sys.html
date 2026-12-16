@@ -280,17 +280,23 @@ button:disabled{opacity:0.6;cursor:not-allowed}
       </div>
     </div>
 
-    <!-- 8. QUICK SALE / BILLING CART TAB -->
-    <div id="t-billing" class="hidden">
-      <div class="card">
-        <h3>Quick Sale & Active Cart</h3>
-        <div id="cart-items"><p style="color:#888;font-size:13px;">Your cart is currently empty.</p></div>
-        <div style="margin-top:14px;border-top:1px solid #333;padding-top:12px;">
-          <p style="font-size:16px;font-weight:bold;margin:0 0 10px;">Total: <span id="cart-total">J$0.00</span></p>
+      <!-- 8. QUICK SALE / BILLING CART TAB -->
+  <div id="t-billing" class="hidden">
+    <div class="card">
+      <h3>Quick Sale & Active Cart</h3>
+      <div id="cart-items"><p style="color:#888;font-size:13px;">Your cart is currently empty.</p></div>
+      <div style="margin-top:14px;border-top:1px solid #333;padding-top:12px;">
+        <input type="text" id="cust-name" placeholder="Customer Name (Optional)">
+        <input type="text" id="cust-phone" placeholder="Customer Phone / TRN / Notes (Optional)">
+        <p style="font-size:16px;font-weight:bold;margin:10px 0;">Total: <span id="cart-total">J$0</span></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-blue" onclick="renderDocument('INVOICE')">Generate Invoice / Quote</button>
           <button class="btn-green" onclick="checkoutCart()">Complete Sale & Print Receipt</button>
         </div>
       </div>
+      <div id="doc-preview" class="hidden"></div>
     </div>
+  </div>
 
         <!-- 9. SETTINGS TAB -->
     <div id="t-settings" class="hidden">
@@ -578,15 +584,78 @@ function showApp(user) {
     `).join("");
   }
 
+    function renderDocument(docType, savedItems = null) {
+    const itemsToPrint = savedItems || cart;
+    if (!itemsToPrint.length) return alert("Cart is empty.");
+
+    const bizName = localStorage.getItem("jae_biz_name") || "JAE & SONS AUTOMOTIVE";
+    const bizAddr = localStorage.getItem("jae_biz_addr") || "Mandeville, Manchester, Jamaica";
+    const bizPhone = localStorage.getItem("jae_biz_phone") || "";
+    const gctRate = Number(localStorage.getItem("jae_gct") || 0);
+
+    const custName = document.getElementById("cust-name")?.value.trim() || "Walk-in Customer";
+    const custPhone = document.getElementById("cust-phone")?.value.trim() || "";
+    const subtotal = itemsToPrint.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    const gctAmt = Math.round(subtotal * (gctRate / 100));
+    const grandTotal = subtotal + gctAmt;
+    const refNo = (docType === "RECEIPT" ? "REC-" : "INV-") + Date.now().toString().slice(-6);
+
+    const preview = document.getElementById("doc-preview");
+    preview.classList.remove("hidden");
+    preview.innerHTML = `
+      <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:18px;">${bizName}</h2>
+        <div style="font-size:12px;">${bizAddr}${bizPhone ? " • Tel: " + bizPhone : ""}</div>
+        <div style="margin-top:6px;font-weight:bold;font-size:14px;">
+          OFFICIAL ${docType === "RECEIPT" ? "SALES RECEIPT" : "PROFORMA INVOICE / QUOTE"}
+        </div>
+      </div>
+      <div style="font-size:12px;line-height:1.5;margin-bottom:8px;">
+        <div><strong>Ref #:</strong> ${refNo}</div>
+        <div><strong>Date:</strong> ${new Date().toLocaleString()}</div>
+        <div><strong>Customer:</strong> ${custName}${custPhone ? " (" + custPhone + ")" : ""}</div>
+      </div>
+      <table id="doc-table">
+        <thead>
+          <tr><th>Description</th><th style="text-align:right;">Amount (JMD)</th></tr>
+        </thead>
+        <tbody>
+          ${itemsToPrint.map(i => `
+            <tr>
+              <td>${i.name}</td>
+              <td style="text-align:right;">J$${Number(i.price || 0).toLocaleString()}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      <div style="text-align:right;font-size:13px;line-height:1.6;">
+        <div>Subtotal: <strong>J$${subtotal.toLocaleString()}</strong></div>
+        ${gctRate > 0 ? `<div>GCT (${gctRate}%): <strong>J$${gctAmt.toLocaleString()}</strong></div>` : ""}
+        <div style="font-size:16px;margin-top:4px;">TOTAL: <strong>J$${grandTotal.toLocaleString()}</strong></div>
+      </div>
+      <div style="margin-top:12px;font-size:11px;text-align:center;color:#444;">
+        ${docType === "RECEIPT" ? "Thank you for your business! Paid in full." : "Price Estimate / Quote Only — Not a final sales receipt."}
+      </div>
+      <button class="btn-blue" style="margin-top:12px;" onclick="window.print()">Print / Save PDF</button>
+    `;
+  }
+
   async function checkoutCart() {
     if (!cart.length) return alert("Cart is empty.");
-    const total = cart.reduce((sum, item) => sum + item.price, 0);
-    await sb.from("sales").insert([{ items: cart, total }]);
-    alert("Sale recorded: J$" + total.toLocaleString());
+    const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    const gctRate = Number(localStorage.getItem("jae_gct") || 0);
+    const total = subtotal + Math.round(subtotal * (gctRate / 100));
+    const soldItems = [...cart];
+
+    const { error } = await sb.from("sales").insert([{ items: soldItems, total }]);
+    if (error) return alert("Error saving sale: " + error.message);
+
+    renderDocument("RECEIPT", soldItems);
     cart = [];
     updateCartCount();
     loadDashboardData();
   }
+
   // 7. ADD INVENTORY & INTERACTIVE SETTINGS
   async function addPartToInventory() {
     const name = document.getElementById("new-part-name").value.trim();
