@@ -604,7 +604,8 @@ function showApp(user) {
     preview.classList.remove("hidden");
     preview.innerHTML = `
       <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:10px;">
-        <h2 style="margin:0;font-size:18px;">${bizName}</h2>
+        <img src="jae_sons_original_logo_transparent.png" onerror="this.src='jae_sons_original_logo.jpg';this.onerror=null;" style="height:64px;object-fit:contain;margin-bottom:6px;" alt="Jae & Sons Logo">
+<h2 style="margin:0;font-size:18px;">${bizName}</h2>
         <div style="font-size:12px;">${bizAddr}${bizPhone ? " • Tel: " + bizPhone : ""}</div>
         <div style="margin-top:6px;font-weight:bold;font-size:14px;">
           OFFICIAL ${docType === "RECEIPT" ? "SALES RECEIPT" : "PROFORMA INVOICE / QUOTE"}
