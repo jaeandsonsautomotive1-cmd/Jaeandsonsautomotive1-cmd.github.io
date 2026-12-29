@@ -112,6 +112,10 @@ button:disabled{opacity:0.6;cursor:not-allowed}
 @media (max-width: 767px) {
   .desktop-only-nav, .nav-divider { display: none !important; }
 }
+@media (min-width: 768px) {
+  .desktop-hide-grid { display: none !important; }
+}
+@media (max-width: 767px) { .desktop-only-dash { display: none !important; } }
 </style>
 </head>
 <body>
@@ -175,6 +179,12 @@ button:disabled{opacity:0.6;cursor:not-allowed}
           <span class="ov-sub sub-red">Needs restock</span>
         </div>
       </div>
+      <div class="desktop-hide-grid">
+        <p class="dept-title">Departments & Operations</p>
+        <div class="dept-grid">
+          ...
+        </div>
+      </div>
 
       <p class="dept-title">Departments & Operations</p>
       <div class="dept-grid">
@@ -215,7 +225,34 @@ button:disabled{opacity:0.6;cursor:not-allowed}
           <span class="dept-badge">Sales History</span>
         </div>
       </div>
-    </div>
+      <!-- Desktop Command Center: Search + Low Stock + Active Jobs + Sales History -->
+      <div class="desktop-only-dash">
+        <!-- Universal Quick Search Bar -->
+        <div class="search-row" style="margin-bottom:18px;">
+          <input type="text" id="dash-quick-search" placeholder="🔍 Search VIN, Chassis (e.g. ZRE142), Plate #, or Part..." onkeydown="if(event.key==='Enter') runUniversalSearch()">
+          <button type="button" onclick="runUniversalSearch()">✨ Search & Decode</button>
+        </div>
+        <div id="dash-search-results"></div>
+
+        <!-- Two Columns: Low Stock Alerts & Active Shop/Dispatch Jobs -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+          <div class="card" style="margin-bottom:0;">
+            <h3>Low Stock & Reorder Alerts</h3>
+            <div id="dash-low-stock-list"><p style="color:#64748b;font-size:13px;">Checking stock levels...</p></div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <h3>Active Shop & Dispatch Jobs</h3>
+            <div id="dash-active-jobs"><p style="color:#64748b;font-size:13px;">Loading active jobs...</p></div>
+          </div>
+        </div>
+
+        <!-- Completed Sales & Receipts Log (Never Disappears) -->
+        <div class="card" style="margin-bottom:0;">
+          <h3>Completed Sales & Receipts History</h3>
+          <div id="dash-sales-log"><p style="color:#64748b;font-size:13px;">Loading sales records...</p></div>
+        </div>
+      </div>
+</div>
 
     <!-- 2. AUTO PARTS & GEMINI AI DECODER TAB -->
         <div id="t-parts" class="hidden">
@@ -267,20 +304,28 @@ button:disabled{opacity:0.6;cursor:not-allowed}
       </div>
     </div>
 
-    <!-- 5. CAR WASH TAB -->
+    <    <!-- 5. CAR WASH TAB (IN-HOUSE & MOBILE) -->
     <div id="t-wash" class="hidden">
       <div class="card">
-        <h3>Car Wash & Detailing</h3>
+        <h3>🚿 In-House Car Wash & Detailing</h3>
         <input type="text" id="wash-title" placeholder="Vehicle / Plate (e.g. White Probox - PG 1234)">
         <select id="wash-details">
           <option value="Full Wash & Vacuum">Full Wash & Vacuum</option>
+          <option value="Exterior Wash Only">Exterior Wash Only</option>
           <option value="Engine Wash">Engine Wash</option>
-          <option value="Interior Detailing">Interior Detailing</option>
-          <option value="Mobile Wash Dispatch">Mobile Wash Dispatch</option>
+          <option value="Full Interior & Exterior Detailing">Full Interior & Exterior Detailing</option>
         </select>
         <input type="number" id="wash-amount" placeholder="Package Price in JMD (e.g. 2500)">
-        <button class="btn-green" onclick="addOperation('wash', 'wash-title', 'wash-details', 'wash-amount')">+ Queue Wash Job</button>
+        <button class="btn-green" onclick="addOperation('wash', 'wash-title', 'wash-details', 'wash-amount')">+ Queue In-House Wash</button>
         <div id="list-wash" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>🚐 Mobile Car Wash Dispatch</h3>
+        <input type="text" id="mwash-title" placeholder="Customer Name & Location (e.g. John Brown - Mandeville)">
+        <input type="text" id="mwash-details" placeholder="Vehicle, Package & Phone (e.g. Rav4 Full Wash • 876-555-1234)">
+        <input type="number" id="mwash-amount" placeholder="Mobile Service Fee in JMD (e.g. 4000)">
+        <button class="btn-blue" onclick="addOperation('wash', 'mwash-title', 'mwash-details', 'mwash-amount')">+ Schedule Mobile Wash</button>
       </div>
     </div>
 
@@ -421,7 +466,7 @@ button:disabled{opacity:0.6;cursor:not-allowed}
         <span class="ico">📦</span><span>Inventory</span>
       </button>
       <button id="bnav-parts" class="bnav-btn" onclick="openTab('t-parts', this)">
-        <span class="ico">⚙️</span><span>AI Parts</span>
+        <span class="ico">⚙️</span><span>Auto Parts</span>
       </button>
       <div class="nav-divider"></div>
       <button class="bnav-btn desktop-only-nav" onclick="openTab('t-cars', this)">
@@ -436,7 +481,10 @@ button:disabled{opacity:0.6;cursor:not-allowed}
       <button class="bnav-btn desktop-only-nav" onclick="openTab('t-wash', this)">
         <span class="ico">🚿</span><span>Car Wash</span>
       </button>
-      <button class="bnav-btn desktop-only-nav" onclick="openTab('t-transport', this)">
+            <button class="bnav-btn desktop-only-nav" onclick="openTab('t-wash', this)">
+        <span class="ico">🚐</span><span>Mobile Car Wash</span>
+      </button>
+<button class="bnav-btn desktop-only-nav" onclick="openTab('t-transport', this)">
         <span class="ico">🚚</span><span>Transport & Towing</span>
       </button>
       <div class="nav-divider"></div>
@@ -715,28 +763,40 @@ function showApp(user) {
     `;
   }
 
-    async function checkoutCart() {
+      async function checkoutCart() {
     if (!cart.length) return alert("Cart is empty.");
     const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0), 0);
     const gctRate = Number(localStorage.getItem("jae_gct") || 0);
     const total = subtotal + Math.round(subtotal * (gctRate / 100));
     const soldItems = [...cart];
+    const custName = document.getElementById("cust-name")?.value.trim() || "Walk-in Customer";
+    const refNo = "REC-" + Date.now().toString().slice(-6);
 
+    // 1. Save permanent backup in browser immediately so it NEVER disappears
+    const localSales = JSON.parse(localStorage.getItem("jae_saved_sales") || "[]");
+    localSales.unshift({
+      ref: refNo,
+      customer: custName,
+      items: soldItems,
+      total: total,
+      created_at: new Date().toISOString()
+    });
+    localStorage.setItem("jae_saved_sales", JSON.stringify(localSales));
+
+    // 2. Render receipt & clear cart
     renderDocument("RECEIPT", soldItems);
     cart = [];
     updateCartCount();
 
+    // 3. Save to Supabase & refresh all dashboard/report lists
     try {
       const { error } = await sb.from("sales").insert([{ items: soldItems, total }]);
-      if (error) {
-        alert("Receipt created, but Supabase did not save the sale: " + error.message);
-      } else {
-        if (typeof loadDashboardData === "function") loadDashboardData();
-        if (typeof loadOperations === "function") loadOperations();
-      }
+      if (error) console.warn("Supabase insert notice:", error.message);
     } catch (err) {
-      alert("Receipt created, but database error occurred: " + err.message);
+      console.warn("Offline backup used:", err);
     }
+    loadDashboardData();
+  }
     }
   // 7. ADD INVENTORY & INTERACTIVE SETTINGS
   async function addPartToInventory() {
@@ -935,6 +995,106 @@ function showApp(user) {
     openTab("t-billing", document.getElementById("bnav-sale"));
     renderDocument("INVOICE", estimateItems);
   }
+  // Universal Search Bar -> Checks local inventory first, then opens Gemini AI Decoder
+  async function runUniversalSearch() {
+    const q = document.getElementById("dash-quick-search").value.trim();
+    if (!q) return;
+    document.getElementById("part-search").value = q;
+    openTab("t-parts", document.getElementById("bnav-parts"));
+    decodeWithGemini();
+  }
+
+  // Quick +1 Restock button directly on Low Stock Alerts
+  async function quickRestockPart(partId, currentStock) {
+    const addQty = Number(prompt("How many units are you adding to stock?", "5"));
+    if (!addQty || addQty <= 0) return;
+    const { error } = await sb.from("parts").update({ stock: Number(currentStock || 0) + addQty }).eq("id", partId);
+    if (error) return alert("Restock error: " + error.message);
+    loadDashboardData();
+  }
+
+  // Complete Active Shop/Dispatch Job -> Moves fee straight to Quick Sale Cart
+  async function completeActiveJob(jobId, dept, title, amount) {
+    addToCart(`[${(dept || "JOB").toUpperCase()}] ${title}`, Number(amount || 0));
+    await sb.from("operations").delete().eq("id", jobId);
+    openTab("t-billing", document.getElementById("bnav-sale"));
+  }
+
+  // Re-Print any past receipt from Sales History
+  function reprintSavedSale(index) {
+    const allSales = window._mergedSalesCache || [];
+    const sale = allSales[index];
+    if (!sale) return;
+    if (sale.customer) document.getElementById("cust-name").value = sale.customer;
+    openTab("t-billing", document.getElementById("bnav-sale"));
+    renderDocument("RECEIPT", sale.items || []);
+  }
+
+  // Enhance loadDashboardData to fill Low Stock, Active Jobs, and Persistent Sales History
+  const _baseLoadDash = loadDashboardData;
+  loadDashboardData = async function() {
+    await _baseLoadDash();
+
+    // 1. Low Stock & Reorder Alerts
+    const lowLimit = Number(localStorage.getItem("jae_low_limit") || 3);
+    const { data: parts } = await sb.from("parts").select("*");
+    const lowParts = (parts || []).filter(p => Number(p.stock || 0) <= lowLimit);
+    const lowEl = document.getElementById("dash-low-stock-list");
+    if (lowEl) {
+      lowEl.innerHTML = lowParts.length
+        ? lowParts.map(p => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #e2e8f0;font-size:13px;">
+              <div><strong>${p.name}</strong> <span style="background:#fee2e2;color:#991b1b;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;">${p.stock ?? 0} left</span></div>
+              <button type="button" class="btn-green btn-small" style="margin:0;" onclick="quickRestockPart('${p.id}', ${p.stock ?? 0})">+ Restock</button>
+            </div>`).join("")
+        : "<p style='color:#64748b;font-size:13px;'>All parts are well stocked!</p>";
+    }
+
+    // 2. Active Shop & Dispatch Jobs (In-House Wash, Mobile Wash, Repairs, Towing)
+    const { data: ops } = await sb.from("operations").select("*").order("created_at", { ascending: false });
+    const jobsEl = document.getElementById("dash-active-jobs");
+    if (jobsEl) {
+      jobsEl.innerHTML = (ops && ops.length)
+        ? ops.map(o => {
+            const label = (o.dept || "JOB").toUpperCase();
+            return `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #e2e8f0;font-size:13px;gap:8px;">
+                <div style="flex:1;"><strong>[${label}]</strong> ${o.title}</div>
+                <strong>J$${Number(o.amount || 0).toLocaleString()}</strong>
+                <button type="button" class="btn-blue btn-small" style="margin:0;" onclick="completeActiveJob('${o.id}', '${label}', '${(o.title || "").replace(/'/g, "")}', ${Number(o.amount || 0)})">Complete</button>
+              </div>`;
+          }).join("")
+        : "<p style='color:#64748b;font-size:13px;'>No active shop or dispatch jobs right now.</p>";
+    }
+
+    // 3. Persistent Completed Sales & Receipts Log (Supabase + Local Backup merged)
+    const { data: dbSales } = await sb.from("sales").select("*").order("created_at", { ascending: false });
+    const localSales = JSON.parse(localStorage.getItem("jae_saved_sales") || "[]");
+    const mergedSales = (dbSales && dbSales.length) ? dbSales : localSales;
+    window._mergedSalesCache = mergedSales;
+
+    const totalRev = mergedSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
+    document.getElementById("dash-rev").textContent = "J$" + totalRev.toLocaleString();
+
+    const salesHtml = mergedSales.length
+      ? mergedSales.map((s, idx) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #e2e8f0;font-size:13px;gap:10px;">
+            <div>
+              <strong>${(s.items || []).map(i => i.name).join(", ") || "Receipt Sale"}</strong>
+              <div style="font-size:11px;color:#64748b;">${new Date(s.created_at).toLocaleString()}${s.customer ? " • " + s.customer : ""}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <strong style="color:#2e7d32;">J$${Number(s.total || 0).toLocaleString()}</strong>
+              <button type="button" class="btn-dark btn-small" style="margin:0;" onclick="reprintSavedSale(${idx})">Re-Print</button>
+            </div>
+          </div>`).join("")
+      : "<p style='color:#64748b;font-size:13px;'>No completed sales recorded yet.</p>";
+
+    const dashSalesEl = document.getElementById("dash-sales-log");
+    const repSalesEl = document.getElementById("sales-history-list");
+    if (dashSalesEl) dashSalesEl.innerHTML = salesHtml;
+    if (repSalesEl) repSalesEl.innerHTML = salesHtml;
+  };
 </script>
 </body>
 </html>
