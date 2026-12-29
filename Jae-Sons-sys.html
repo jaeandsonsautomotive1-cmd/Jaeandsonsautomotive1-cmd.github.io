@@ -100,6 +100,18 @@ button:disabled{opacity:0.6;cursor:not-allowed}
 #doc-preview table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
 #doc-preview th,#doc-preview td{border-bottom:1px solid #ccc;padding:7px 4px;text-align:left}
 @media print{body *{visibility:hidden}#doc-preview,#doc-preview *{visibility:visible}#doc-preview{position:absolute;left:0;top:0;width:100%;margin:0;padding:10px}.no-print{display:none!important}}
+/* Expanded Desktop Sidebar & Inventory Pills */
+.nav-divider{height:1px;background:#e2e8f0;margin:8px 6px}
+.inv-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.pill-toggle{display:inline-flex;background:#f1f5f9;padding:4px;border-radius:10px;border:1px solid #cbd5e1;gap:4px}
+.pill-toggle button{width:auto;margin:0;padding:7px 14px;font-size:12px;border-radius:7px;background:transparent;color:#475569}
+.pill-toggle button.active{background:#d32f2f;color:#ffffff}
+.stock-row{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:8px}
+.badge-stock{background:#dcfce7;color:#166534;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px}
+.badge-sold{background:#fee2e2;color:#991b1b;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px}
+@media (max-width: 767px) {
+  .desktop-only-nav, .nav-divider { display: none !important; }
+}
 </style>
 </head>
 <body>
@@ -366,24 +378,73 @@ button:disabled{opacity:0.6;cursor:not-allowed}
         <span>›</span>
       </div>
     </div>
+    <!-- 10. INVENTORY & STOCK LOG TAB -->
+    <div id="t-inventory" class="hidden">
+      <div class="inv-header">
+        <div>
+          <h2 style="margin:0;font-size:20px;">Inventory & Stock Log</h2>
+          <p style="margin:2px 0 0;color:#64748b;font-size:12px;">Track available cars & parts and review sold items</p>
+        </div>
+        <div class="pill-toggle">
+          <button type="button" id="btn-inv-instock" class="active" onclick="switchInventoryView('instock')">In Stock (<span id="count-instock">0</span>)</button>
+          <button type="button" id="btn-inv-sold" onclick="switchInventoryView('sold')">Sold Items (<span id="count-sold">0</span>)</button>
+        </div>
+      </div>
+      <input type="text" id="inv-filter-input" placeholder="🔍 Search by item name, VIN, part number, or category..." onkeyup="filterInventoryList()" style="margin-bottom:14px;">
+      <div id="inv-instock-list"></div>
+      <div id="inv-sold-list" class="hidden"></div>
+    </div>
 
-    <!-- FIXED BOTTOM NAVIGATION BAR -->
+    <!-- 11. VEHICLE DAMAGE ESTIMATE TAB -->
+    <div id="t-estimate" class="hidden">
+      <div class="card">
+        <h3>Vehicle Damage Estimate</h3>
+        <input type="text" id="est-vehicle" placeholder="Vehicle Year, Make & Model (e.g. 2018 Honda Civic Sedan)">
+        <input type="text" id="est-vin" placeholder="VIN / Chassis / Plate #">
+        <input type="text" id="est-cust" placeholder="Customer / Insurance Company Name">
+        <input type="text" id="est-parts-needed" placeholder="Damaged Parts & Bodywork Needed (e.g. Front Bumper, Left Headlamp)">
+        <input type="number" id="est-parts-cost" placeholder="Estimated Parts Cost (JMD)">
+        <input type="number" id="est-labor-cost" placeholder="Estimated Bodywork / Paint Labor (JMD)">
+        <button class="btn-blue" onclick="generateDamageEstimate()">Generate Official Damage Estimate</button>
+      </div>
+    </div>
+
+        <!-- FIXED BOTTOM NAVIGATION (MOBILE) / LEFT SIDEBAR (DESKTOP) -->
     <div class="bottom-nav no-print">
       <button id="bnav-dash" class="bnav-btn active" onclick="openTab('t-dashboard', this)">
-        <span class="ico">⊞</span>
-        <span>Dashboard</span>
+        <span class="ico">⊞</span><span>Dashboard</span>
       </button>
       <button id="bnav-sale" class="bnav-btn" onclick="openTab('t-billing', this)">
-        <span class="ico">🛒</span>
-        <span>Quick Sale</span>
+        <span class="ico">🛒</span><span>Quick Sale</span>
+      </button>
+      <button id="bnav-inv" class="bnav-btn desktop-only-nav" onclick="openTab('t-inventory', this); loadInventoryLog();">
+        <span class="ico">📦</span><span>Inventory</span>
       </button>
       <button id="bnav-parts" class="bnav-btn" onclick="openTab('t-parts', this)">
-        <span class="ico">⚙️</span>
-        <span>AI Parts</span>
+        <span class="ico">⚙️</span><span>AI Parts</span>
+      </button>
+      <div class="nav-divider"></div>
+      <button class="bnav-btn desktop-only-nav" onclick="openTab('t-cars', this)">
+        <span class="ico">🚗</span><span>Car Sales</span>
+      </button>
+      <button class="bnav-btn desktop-only-nav" onclick="openTab('t-repairs', this)">
+        <span class="ico">🔧</span><span>Repair Shop</span>
+      </button>
+      <button class="bnav-btn desktop-only-nav" onclick="openTab('t-estimate', this)">
+        <span class="ico">📋</span><span>Damage Estimate</span>
+      </button>
+      <button class="bnav-btn desktop-only-nav" onclick="openTab('t-wash', this)">
+        <span class="ico">🚿</span><span>Car Wash</span>
+      </button>
+      <button class="bnav-btn desktop-only-nav" onclick="openTab('t-transport', this)">
+        <span class="ico">🚚</span><span>Transport & Towing</span>
+      </button>
+      <div class="nav-divider"></div>
+      <button id="bnav-reports" class="bnav-btn desktop-only-nav" onclick="openTab('t-reports', this)">
+        <span class="ico">📊</span><span>Reports & Staff</span>
       </button>
       <button id="bnav-settings" class="bnav-btn" onclick="openTab('t-settings', this)">
-        <span class="ico">⚙️</span>
-        <span>Settings</span>
+        <span class="ico">⚙️</span><span>Settings</span>
       </button>
     </div>
 
@@ -773,6 +834,107 @@ function showApp(user) {
   }
 
   initSession();
+  const _origOpenTab = openTab;
+  openTab = function(tabId, btnEl) {
+    ["t-inventory", "t-estimate"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("hidden");
+    });
+    _origOpenTab(tabId, btnEl);
+  };
+
+  async function loadInventoryLog() {
+    const inStockBox = document.getElementById("inv-instock-list");
+    const soldBox = document.getElementById("inv-sold-list");
+    inStockBox.innerHTML = "<p style='color:#64748b;font-size:13px;'>Loading stock...</p>";
+
+    const { data: parts } = await sb.from("parts").select("*");
+    const { data: ops } = await sb.from("operations").select("*").eq("dept", "cars");
+    const { data: sales } = await sb.from("sales").select("*").order("created_at", { ascending: false });
+
+    const inStockItems = [];
+    (parts || []).forEach(p => {
+      if ((p.stock || 0) > 0) {
+        inStockItems.push({
+          title: p.name,
+          sub: `Part #${p.sku || "N/A"} • J$${Number(p.price || 0).toLocaleString()}`,
+          badge: `${p.stock} In Stock`
+        });
+      }
+    });
+    (ops || []).forEach(c => {
+      inStockItems.push({
+        title: c.title,
+        sub: `${c.details || "Vehicle"} • J$${Number(c.amount || 0).toLocaleString()}`,
+        badge: "1 In Stock"
+      });
+    });
+
+    document.getElementById("count-instock").textContent = inStockItems.length;
+    inStockBox.innerHTML = inStockItems.length
+      ? inStockItems.map(item => `
+          <div class="stock-row inv-item-row">
+            <div><strong style="font-size:14px;">${item.title}</strong><div style="font-size:12px;color:#64748b;margin-top:2px;">${item.sub}</div></div>
+            <span class="badge-stock">${item.badge}</span>
+          </div>`).join("")
+      : "<p style='color:#64748b;font-size:13px;'>No items currently in stock.</p>";
+
+    const soldItems = [];
+    (sales || []).forEach(s => {
+      (s.items || []).forEach(i => {
+        soldItems.push({
+          title: i.name || "Sold Item",
+          sub: `Sold for J$${Number(i.price || 0).toLocaleString()} • ${new Date(s.created_at).toLocaleDateString()}`
+        });
+      });
+    });
+
+    document.getElementById("count-sold").textContent = soldItems.length;
+    soldBox.innerHTML = soldItems.length
+      ? soldItems.map(item => `
+          <div class="stock-row inv-item-row">
+            <div><strong style="font-size:14px;">${item.title}</strong><div style="font-size:12px;color:#64748b;margin-top:2px;">${item.sub}</div></div>
+            <span class="badge-sold">Sold</span>
+          </div>`).join("")
+      : "<p style='color:#64748b;font-size:13px;'>No sold items recorded yet.</p>";
+  }
+
+  function switchInventoryView(view) {
+    const isStock = view === "instock";
+    document.getElementById("inv-instock-list").classList.toggle("hidden", !isStock);
+    document.getElementById("inv-sold-list").classList.toggle("hidden", isStock);
+    document.getElementById("btn-inv-instock").classList.toggle("active", isStock);
+    document.getElementById("btn-inv-sold").classList.toggle("active", !isStock);
+  }
+
+  function filterInventoryList() {
+    const q = document.getElementById("inv-filter-input").value.toLowerCase();
+    document.querySelectorAll(".inv-item-row").forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(q) ? "flex" : "none";
+    });
+  }
+
+  function generateDamageEstimate() {
+    const vehicle = document.getElementById("est-vehicle").value.trim();
+    const vin = document.getElementById("est-vin").value.trim();
+    const cust = document.getElementById("est-cust").value.trim();
+    const partsDesc = document.getElementById("est-parts-needed").value.trim();
+    const partsCost = Number(document.getElementById("est-parts-cost").value || 0);
+    const laborCost = Number(document.getElementById("est-labor-cost").value || 0);
+
+    if (!vehicle) return alert("Please enter the vehicle year, make, and model.");
+
+    if (cust) document.getElementById("cust-name").value = cust;
+    if (vin) document.getElementById("cust-phone").value = "VIN/Plate: " + vin;
+
+    const estimateItems = [];
+    if (partsCost > 0) estimateItems.push({ name: `${vehicle} - Parts (${partsDesc || "Replacement Parts"})`, price: partsCost });
+    if (laborCost > 0) estimateItems.push({ name: `${vehicle} - Bodywork & Paint Labor`, price: laborCost });
+    if (!estimateItems.length) estimateItems.push({ name: `${vehicle} - Damage Inspection & Estimate`, price: 0 });
+
+    openTab("t-billing", document.getElementById("bnav-sale"));
+    renderDocument("INVOICE", estimateItems);
+  }
 </script>
 </body>
 </html>
